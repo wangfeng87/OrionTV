@@ -1,10 +1,13 @@
 import React from "react";
-import { View, Text, StyleSheet, Pressable } from "react-native";
+import { View, Text, StyleSheet, Pressable, TVFocusGuideView } from "react-native";
 import { Pause, Play, SkipForward, List, Tv, ArrowDownToDot, ArrowUpFromDot, Gauge } from "lucide-react-native";
 import { ThemedText } from "@/components/ThemedText";
 import { MediaButton } from "@/components/MediaButton";
 
+import { Colors } from "@/constants/Colors";
 import usePlayerStore from "@/stores/playerStore";
+import { useResponsiveLayout } from "@/hooks/useResponsiveLayout";
+import { useScale } from "@/hooks/useScale";
 import useDetailStore from "@/stores/detailStore";
 import { useSources } from "@/stores/sourceStore";
 
@@ -21,12 +24,14 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({ showControls, se
     isSeeking,
     seekPosition,
     progressPosition,
+    isProgressBarFocused,
     playbackRate,
     togglePlayPause,
     playEpisode,
     setShowEpisodeModal,
     setShowSourceModal,
     setShowSpeedModal,
+    setIsProgressBarFocused,
     setIntroEndTime,
     setOutroStartTime,
     introEndTime,
@@ -35,6 +40,10 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({ showControls, se
 
   const { detail } = useDetailStore();
   const resources = useSources();
+  const { deviceType } = useResponsiveLayout();
+  const scale = useScale();
+  const uiScale = deviceType === "tv" ? Math.min(Math.max(1, scale * 0.78), 1.5) : 1;
+  const iconSize = Math.round(24 * uiScale);
 
   const videoTitle = detail?.title || "";
   const currentEpisode = episodes[currentEpisodeIndex];
@@ -57,68 +66,84 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({ showControls, se
     }
   };
 
+  const displayedPositionMillis =
+    status?.isLoaded && status.durationMillis
+      ? isSeeking
+        ? seekPosition * status.durationMillis
+        : status.positionMillis
+      : 0;
+  const displayedProgress = Math.max(0, Math.min(1, isSeeking ? seekPosition : progressPosition));
+
   return (
     <View style={styles.controlsOverlay}>
       <View style={styles.topControls}>
-        <Text style={styles.controlTitle}>
+        <Text style={[styles.controlTitle, { fontSize: Math.round(18 * uiScale), paddingTop: Math.round(8 * uiScale) }]}>
           {videoTitle} {currentEpisodeTitle ? `- ${currentEpisodeTitle}` : ""}{" "}
           {currentSourceName ? `(${currentSourceName})` : ""}
         </Text>
       </View>
 
       <View style={styles.bottomControlsContainer}>
-        <View style={styles.progressBarContainer}>
-          <View style={styles.progressBarBackground} />
-          <View
-            style={[
-              styles.progressBarFilled,
-              {
-                width: `${(isSeeking ? seekPosition : progressPosition) * 100}%`,
-              },
-            ]}
-          />
-          <Pressable style={styles.progressBarTouchable} />
-        </View>
+        <Pressable
+          style={[styles.progressBarContainer, isProgressBarFocused && styles.progressBarContainerFocused]}
+          onFocus={() => setIsProgressBarFocused(true)}
+          onBlur={() => setIsProgressBarFocused(false)}
+          onPress={togglePlayPause}
+        >
+          <View style={[styles.progressBarTrack, isProgressBarFocused && styles.progressBarTrackFocused]}>
+            <View style={styles.progressBarBackground} />
+            <View
+              style={[
+                styles.progressBarFilled,
+                isProgressBarFocused && styles.progressBarFilledFocused,
+                {
+                  width: `${displayedProgress * 100}%`,
+                },
+              ]}
+            />
+          </View>
+        </Pressable>
 
         <ThemedText style={{ color: "white", marginTop: 5 }}>
           {status?.isLoaded
-            ? `${formatTime(status.positionMillis)} / ${formatTime(status.durationMillis || 0)}`
+            ? `${formatTime(displayedPositionMillis)} / ${formatTime(status.durationMillis || 0)}`
             : "00:00 / 00:00"}
+          {isProgressBarFocused ? "  (左右键快进/快退)" : ""}
         </ThemedText>
 
-        <View style={styles.bottomControls}>
+        <TVFocusGuideView autoFocus trapFocusDown style={[styles.bottomControls, { gap: Math.round(12 * uiScale) }]}>
           <MediaButton onPress={setIntroEndTime} timeLabel={introEndTime ? formatTime(introEndTime) : undefined}>
-            <ArrowDownToDot color="white" size={24} />
+            <ArrowDownToDot color="white" size={iconSize} />
           </MediaButton>
 
           <MediaButton onPress={togglePlayPause} hasTVPreferredFocus={showControls}>
             {status?.isLoaded && status.isPlaying ? (
-              <Pause color="white" size={24} />
+              <Pause color="white" size={iconSize} />
             ) : (
-              <Play color="white" size={24} />
+              <Play color="white" size={iconSize} />
             )}
           </MediaButton>
 
           <MediaButton onPress={onPlayNextEpisode} disabled={!hasNextEpisode}>
-            <SkipForward color={hasNextEpisode ? "white" : "#666"} size={24} />
+            <SkipForward color={hasNextEpisode ? "white" : "#666"} size={iconSize} />
           </MediaButton>
 
           <MediaButton onPress={setOutroStartTime} timeLabel={outroStartTime ? formatTime(outroStartTime) : undefined}>
-            <ArrowUpFromDot color="white" size={24} />
+            <ArrowUpFromDot color="white" size={iconSize} />
           </MediaButton>
 
           <MediaButton onPress={() => setShowEpisodeModal(true)}>
-            <List color="white" size={24} />
+            <List color="white" size={iconSize} />
           </MediaButton>
 
           <MediaButton onPress={() => setShowSpeedModal(true)} timeLabel={playbackRate !== 1.0 ? `${playbackRate}x` : undefined}>
-            <Gauge color="white" size={24} />
+            <Gauge color="white" size={iconSize} />
           </MediaButton>
 
           <MediaButton onPress={() => setShowSourceModal(true)}>
-            <Tv color="white" size={24} />
+            <Tv color="white" size={iconSize} />
           </MediaButton>
-        </View>
+        </TVFocusGuideView>
       </View>
     </View>
   );
@@ -158,32 +183,42 @@ const styles = StyleSheet.create({
   },
   progressBarContainer: {
     width: "100%",
+    height: 28,
+    justifyContent: "center",
+    marginTop: 10,
+    paddingHorizontal: 4,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: "transparent",
+  },
+  progressBarContainerFocused: {
+    borderColor: Colors.dark.primary,
+    backgroundColor: "rgba(0, 187, 94, 0.12)",
+  },
+  progressBarTrack: {
+    width: "100%",
     height: 8,
     position: "relative",
-    marginTop: 10,
+    borderRadius: 4,
+    overflow: "hidden",
+  },
+  progressBarTrackFocused: {
+    height: 12,
+    borderRadius: 6,
   },
   progressBarBackground: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    height: 8,
+    ...StyleSheet.absoluteFillObject,
     backgroundColor: "rgba(255, 255, 255, 0.3)",
-    borderRadius: 4,
   },
   progressBarFilled: {
     position: "absolute",
     left: 0,
-    height: 8,
+    top: 0,
+    bottom: 0,
     backgroundColor: "#fff",
-    borderRadius: 4,
   },
-  progressBarTouchable: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    height: 30,
-    top: -10,
-    zIndex: 10,
+  progressBarFilledFocused: {
+    backgroundColor: Colors.dark.primary,
   },
   controlButton: {
     padding: 10,

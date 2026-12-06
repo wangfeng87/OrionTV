@@ -12,6 +12,7 @@ import useHomeStore, { RowItem, Category } from "@/stores/homeStore";
 import useAuthStore from "@/stores/authStore";
 import CustomScrollView from "@/components/CustomScrollView";
 import { useResponsiveLayout } from "@/hooks/useResponsiveLayout";
+import { useScale } from "@/hooks/useScale";
 import { getCommonResponsiveStyles } from "@/utils/ResponsiveStyles";
 import ResponsiveNavigation from "@/components/navigation/ResponsiveNavigation";
 import { useApiConfig, getApiConfigErrorMessage } from "@/hooks/useApiConfig";
@@ -30,6 +31,9 @@ export default function HomeScreen() {
   const responsiveConfig = useResponsiveLayout();
   const commonStyles = getCommonResponsiveStyles(responsiveConfig);
   const { deviceType, spacing } = responsiveConfig;
+  const scale = useScale();
+  const tvScale = deviceType === "tv" ? Math.min(Math.max(1, scale * 0.75), 1.45) : 1;
+  const headerIconSize = deviceType === "tv" ? Math.round(22 * tvScale) : 24;
 
   const {
     categories,
@@ -208,21 +212,21 @@ export default function HomeScreen() {
         </View>
         <View style={dynamicStyles.rightHeaderButtons}>
           <StyledButton style={dynamicStyles.iconButton} onPress={() => router.push("/favorites")} variant="ghost">
-            <Heart color={colorScheme === "dark" ? "white" : "black"} size={24} />
+            <Heart color={colorScheme === "dark" ? "white" : "black"} size={headerIconSize} />
           </StyledButton>
           <StyledButton
             style={dynamicStyles.iconButton}
             onPress={() => router.push({ pathname: "/search" })}
             variant="ghost"
           >
-            <Search color={colorScheme === "dark" ? "white" : "black"} size={24} />
+            <Search color={colorScheme === "dark" ? "white" : "black"} size={headerIconSize} />
           </StyledButton>
           <StyledButton style={dynamicStyles.iconButton} onPress={() => router.push("/settings")} variant="ghost">
-            <Settings color={colorScheme === "dark" ? "white" : "black"} size={24} />
+            <Settings color={colorScheme === "dark" ? "white" : "black"} size={headerIconSize} />
           </StyledButton>
           {isLoggedIn && (
             <StyledButton style={dynamicStyles.iconButton} onPress={logout} variant="ghost">
-              <LogOut color={colorScheme === "dark" ? "white" : "black"} size={24} />
+              <LogOut color={colorScheme === "dark" ? "white" : "black"} size={headerIconSize} />
             </StyledButton>
           )}
         </View>
@@ -244,7 +248,7 @@ export default function HomeScreen() {
       marginBottom: spacing,
     },
     headerTitle: {
-      fontSize: deviceType === "mobile" ? 24 : deviceType === "tablet" ? 28 : 32,
+      fontSize: deviceType === "mobile" ? 24 : deviceType === "tablet" ? 28 : Math.round(30 * tvScale),
       fontWeight: "bold",
       paddingTop: 16,
     },
@@ -263,13 +267,13 @@ export default function HomeScreen() {
       paddingHorizontal: spacing,
     },
     categoryButton: {
-      paddingHorizontal: deviceType === "tv" ? spacing / 4 : spacing / 2,
-      paddingVertical: spacing / 2,
-      borderRadius: deviceType === "mobile" ? 6 : 8,
+      paddingHorizontal: deviceType === "tv" ? spacing / 2 : spacing / 2,
+      paddingVertical: deviceType === "tv" ? spacing * 0.45 : spacing / 2,
+      borderRadius: deviceType === "mobile" ? 6 : Math.round(8 * tvScale),
       marginHorizontal: deviceType === "tv" ? spacing / 4 : spacing / 2, // TV端使用更小的间距
     },
     categoryText: {
-      fontSize: deviceType === "mobile" ? 14 : 16,
+      fontSize: deviceType === "mobile" ? 14 : deviceType === "tv" ? Math.round(16 * tvScale) : 16,
       fontWeight: "500",
     },
     contentContainer: {

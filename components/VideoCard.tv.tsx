@@ -55,7 +55,12 @@ const VideoCard = forwardRef<View, VideoCardProps>(
 
     const scale = useRef(new Animated.Value(1)).current;
 
-    const deviceType = useResponsiveLayout().deviceType;
+    const { deviceType, cardWidth, cardHeight } = useResponsiveLayout();
+    const uiScale = Math.min(Math.max(1, cardWidth / 160), 1.45);
+    const titleFontSize = Math.round(16 * uiScale);
+    const badgeFontSize = Math.round(12 * uiScale);
+    const starSize = Math.round(12 * uiScale);
+    const playIconSize = Math.round(16 * uiScale);
 
     const animatedStyle = {
       transform: [{ scale }],
@@ -159,20 +164,22 @@ const VideoCard = forwardRef<View, VideoCardProps>(
           style={({ pressed }) => [
             styles.pressable,
             {
+              width: cardWidth + 16,
+              height: cardHeight + Math.round(64 * uiScale),
               zIndex: pressed ? 999 : 1, // 确保按下时有最高优先级
             },
           ]}
           // activeOpacity={1}
           delayLongPress={1000}
         >
-          <View style={styles.card}>
+          <View style={[styles.card, { width: cardWidth, height: cardHeight }]}>
             <Image source={{ uri: api.getImageProxyUrl(poster) }} style={styles.poster} />
             {isFocused && (
               <View style={styles.overlay}>
                 {isContinueWatching && (
                   <View style={styles.continueWatchingBadge}>
-                    <Play size={16} color="#ffffff" fill="#ffffff" />
-                    <ThemedText style={styles.continueWatchingText}>继续观看</ThemedText>
+                    <Play size={playIconSize} color="#ffffff" fill="#ffffff" />
+                    <ThemedText style={[styles.continueWatchingText, { fontSize: badgeFontSize }]}>继续观看</ThemedText>
                   </View>
                 )}
               </View>
@@ -187,26 +194,31 @@ const VideoCard = forwardRef<View, VideoCardProps>(
 
             {rate && (
               <View style={styles.ratingContainer}>
-                <Star size={12} color="#FFD700" fill="#FFD700" />
-                <ThemedText style={styles.ratingText}>{rate}</ThemedText>
+                <Star size={starSize} color="#FFD700" fill="#FFD700" />
+                <ThemedText style={[styles.ratingText, { fontSize: badgeFontSize }]}>{rate}</ThemedText>
               </View>
             )}
             {year && (
               <View style={styles.yearBadge}>
-                <Text style={styles.badgeText}>{year}</Text>
+                <Text style={[styles.badgeText, { fontSize: badgeFontSize }]}>{year}</Text>
               </View>
             )}
             {sourceName && (
               <View style={styles.sourceNameBadge}>
-                <Text style={styles.badgeText}>{sourceName}</Text>
+                <Text style={[styles.badgeText, { fontSize: badgeFontSize }]}>{sourceName}</Text>
               </View>
             )}
           </View>
-          <View style={styles.infoContainer}>
-            <ThemedText numberOfLines={1}>{title}</ThemedText>
+          <View style={[styles.infoContainer, { width: cardWidth }]}>
+            <ThemedText
+              numberOfLines={1}
+              style={{ fontSize: titleFontSize, lineHeight: Math.round(titleFontSize * 1.35) }}
+            >
+              {title}
+            </ThemedText>
             {isContinueWatching && (
               <View style={styles.infoRow}>
-                <ThemedText style={styles.continueLabel}>
+                <ThemedText style={[styles.continueLabel, { fontSize: badgeFontSize }]}>
                   第{episodeIndex}集 已观看 {Math.round((progress || 0) * 100)}%
                 </ThemedText>
               </View>
@@ -227,7 +239,7 @@ const CARD_HEIGHT = 240;
 
 const styles = StyleSheet.create({
   wrapper: {
-    marginHorizontal: 8,
+    marginHorizontal: 4,
   },
   pressable: {
     width: CARD_WIDTH + 20,

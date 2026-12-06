@@ -3,6 +3,8 @@ import { View, Text, StyleSheet, Modal, FlatList } from "react-native";
 import { StyledButton } from "./StyledButton";
 import useDetailStore from "@/stores/detailStore";
 import usePlayerStore from "@/stores/playerStore";
+import { useResponsiveLayout } from "@/hooks/useResponsiveLayout";
+import { useScale } from "@/hooks/useScale";
 import Logger from '@/utils/Logger';
 
 const logger = Logger.withTag('SourceSelectionModal');
@@ -10,6 +12,9 @@ const logger = Logger.withTag('SourceSelectionModal');
 export const SourceSelectionModal: React.FC = () => {
   const { showSourceModal, setShowSourceModal, loadVideo, currentEpisodeIndex, status } = usePlayerStore();
   const { searchResults, detail, setDetail } = useDetailStore();
+  const { deviceType } = useResponsiveLayout();
+  const scale = useScale();
+  const uiScale = deviceType === "tv" ? Math.min(Math.max(1, scale * 0.78), 1.5) : 1;
 
   const onSelectSource = (index: number) => {
     logger.debug("onSelectSource", index, searchResults[index].source, detail?.source);
@@ -37,8 +42,10 @@ export const SourceSelectionModal: React.FC = () => {
   return (
     <Modal visible={showSourceModal} transparent={true} animationType="slide" onRequestClose={onClose}>
       <View style={styles.modalContainer}>
-        <View style={styles.modalContent}>
-          <Text style={styles.modalTitle}>选择播放源</Text>
+        <View style={[styles.modalContent, { width: Math.round(600 * uiScale), padding: Math.round(24 * uiScale) }]}>
+          <Text style={[styles.modalTitle, { fontSize: Math.round(22 * uiScale), marginBottom: Math.round(16 * uiScale) }]}>
+            选择播放源
+          </Text>
           <FlatList
             data={searchResults}
             numColumns={3}
@@ -50,8 +57,8 @@ export const SourceSelectionModal: React.FC = () => {
                 onPress={() => onSelectSource(index)}
                 isSelected={detail?.source === item.source}
                 hasTVPreferredFocus={detail?.source === item.source}
-                style={styles.sourceItem}
-                textStyle={styles.sourceItemText}
+                style={[styles.sourceItem, { paddingVertical: Math.round(6 * uiScale), margin: Math.round(6 * uiScale) }]}
+                textStyle={[styles.sourceItemText, { fontSize: Math.round(16 * uiScale) }]}
               />
             )}
           />

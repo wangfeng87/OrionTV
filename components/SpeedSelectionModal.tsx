@@ -2,6 +2,8 @@ import React from "react";
 import { View, Text, StyleSheet, Modal, FlatList } from "react-native";
 import { StyledButton } from "./StyledButton";
 import usePlayerStore from "@/stores/playerStore";
+import { useResponsiveLayout } from "@/hooks/useResponsiveLayout";
+import { useScale } from "@/hooks/useScale";
 
 interface SpeedOption {
   rate: number;
@@ -20,6 +22,9 @@ const SPEED_OPTIONS: SpeedOption[] = [
 
 export const SpeedSelectionModal: React.FC = () => {
   const { showSpeedModal, setShowSpeedModal, playbackRate, setPlaybackRate } = usePlayerStore();
+  const { deviceType } = useResponsiveLayout();
+  const scale = useScale();
+  const uiScale = deviceType === "tv" ? Math.min(Math.max(1, scale * 0.78), 1.5) : 1;
 
   const onSelectSpeed = (rate: number) => {
     setPlaybackRate(rate);
@@ -33,8 +38,10 @@ export const SpeedSelectionModal: React.FC = () => {
   return (
     <Modal visible={showSpeedModal} transparent={true} animationType="slide" onRequestClose={onClose}>
       <View style={styles.modalContainer}>
-        <View style={styles.modalContent}>
-          <Text style={styles.modalTitle}>播放速度</Text>
+        <View style={[styles.modalContent, { width: Math.round(500 * uiScale), padding: Math.round(24 * uiScale) }]}>
+          <Text style={[styles.modalTitle, { fontSize: Math.round(22 * uiScale), marginBottom: Math.round(16 * uiScale) }]}>
+            播放速度
+          </Text>
           <FlatList
             data={SPEED_OPTIONS}
             numColumns={3}
@@ -46,8 +53,8 @@ export const SpeedSelectionModal: React.FC = () => {
                 onPress={() => onSelectSpeed(item.rate)}
                 isSelected={playbackRate === item.rate}
                 hasTVPreferredFocus={playbackRate === item.rate}
-                style={styles.speedItem}
-                textStyle={styles.speedItemText}
+                style={[styles.speedItem, { paddingVertical: Math.round(10 * uiScale), margin: Math.round(6 * uiScale) }]}
+                textStyle={[styles.speedItemText, { fontSize: Math.round(18 * uiScale) }]}
               />
             )}
           />

@@ -8,6 +8,7 @@ import VideoLoadingAnimation from "@/components/VideoLoadingAnimation";
 import useDetailStore from "@/stores/detailStore";
 import { FontAwesome } from "@expo/vector-icons";
 import { useResponsiveLayout } from "@/hooks/useResponsiveLayout";
+import { useScale } from "@/hooks/useScale";
 import { getCommonResponsiveStyles } from "@/utils/ResponsiveStyles";
 import ResponsiveNavigation from "@/components/navigation/ResponsiveNavigation";
 import ResponsiveHeader from "@/components/navigation/ResponsiveHeader";
@@ -20,6 +21,8 @@ export default function DetailScreen() {
   const responsiveConfig = useResponsiveLayout();
   const commonStyles = getCommonResponsiveStyles(responsiveConfig);
   const { deviceType, spacing } = responsiveConfig;
+  const scale = useScale();
+  const tvScale = deviceType === "tv" ? Math.min(Math.max(1, scale * 0.78), 1.5) : 1;
 
   const {
     detail,
@@ -103,7 +106,7 @@ export default function DetailScreen() {
   }
 
   // 动态样式
-  const dynamicStyles = createResponsiveStyles(deviceType, spacing);
+  const dynamicStyles = createResponsiveStyles(deviceType, spacing, tvScale);
 
   const renderDetailContent = () => {
     if (deviceType === 'mobile') {
@@ -204,7 +207,7 @@ export default function DetailScreen() {
                 <StyledButton onPress={toggleFavorite} variant="ghost" style={dynamicStyles.favoriteButton}>
                   <FontAwesome
                     name={isFavorited ? "heart" : "heart-o"}
-                    size={24}
+                    size={deviceType === "tv" ? Math.round(24 * tvScale) : 24}
                     color={isFavorited ? "#feff5f" : "#ccc"}
                   />
                 </StyledButton>
@@ -276,7 +279,7 @@ export default function DetailScreen() {
   };
 
   const content = (
-    <ThemedView style={[commonStyles.container, { paddingTop: deviceType === 'tv' ? 40 : 0 }]}>
+    <ThemedView style={[commonStyles.container, { paddingTop: deviceType === 'tv' ? Math.round(24 * tvScale) : 0 }]}>
       {renderDetailContent()}
     </ThemedView>
   );
@@ -294,10 +297,12 @@ export default function DetailScreen() {
   );
 }
 
-const createResponsiveStyles = (deviceType: string, spacing: number) => {
+const createResponsiveStyles = (deviceType: string, spacing: number, tvScale: number) => {
   const isTV = deviceType === 'tv';
   const isTablet = deviceType === 'tablet';
   const isMobile = deviceType === 'mobile';
+  const tv = (value: number) => (isTV ? Math.round(value * tvScale) : value);
+  const sectionPadX = isTV ? Math.round(spacing * 1.5) : spacing;
 
   return StyleSheet.create({
     scrollContainer: {
@@ -328,122 +333,132 @@ const createResponsiveStyles = (deviceType: string, spacing: number) => {
     // 平板和TV端样式
     topContainer: {
       flexDirection: "row",
-      padding: spacing,
+      paddingHorizontal: sectionPadX,
+      paddingVertical: spacing,
     },
     poster: {
-      width: isTV ? 200 : 160,
-      height: isTV ? 300 : 240,
-      borderRadius: 8,
+      width: isTV ? tv(186) : 160,
+      height: isTV ? tv(260) : 240,
+      borderRadius: isTV ? tv(10) : 8,
     },
     infoContainer: {
       flex: 1,
-      marginLeft: spacing,
+      marginLeft: isTV ? Math.round(spacing * 1.4) : spacing,
       justifyContent: "flex-start",
     },
     descriptionScrollView: {
-      height: 150,
+      height: isTV ? tv(180) : 150,
     },
 
     // 通用样式
     titleContainer: {
       flexDirection: "row",
       alignItems: "center",
-      marginBottom: spacing / 2,
+      marginBottom: isTV ? Math.round(spacing * 0.45) : spacing / 2,
     },
     title: {
-      paddingTop: 16,
-      fontSize: isMobile ? 20 : isTablet ? 24 : 28,
+      paddingTop: isTV ? 0 : 16,
+      fontSize: isMobile ? 20 : isTablet ? 24 : tv(28),
+      ...(isTV ? { lineHeight: tv(36) } : {}),
       fontWeight: "bold",
       flexShrink: 1,
       color: 'white',
     },
     favoriteButton: {
-      padding: 10,
-      marginLeft: 10,
+      padding: tv(10),
+      marginLeft: tv(12),
       backgroundColor: "transparent",
     },
     metaContainer: {
       flexDirection: "row",
-      marginBottom: spacing / 2,
+      marginBottom: isTV ? Math.round(spacing * 0.65) : spacing / 2,
     },
     metaText: {
       color: "#aaa",
-      marginRight: spacing / 2,
-      fontSize: isMobile ? 12 : 14,
+      marginRight: isTV ? Math.round(spacing * 0.75) : spacing / 2,
+      fontSize: isMobile ? 12 : isTV ? tv(15) : 14,
+      ...(isTV ? { lineHeight: tv(21) } : {}),
     },
     description: {
-      fontSize: isMobile ? 13 : 14,
+      fontSize: isMobile ? 13 : isTV ? tv(15) : 14,
       color: "#ccc",
-      lineHeight: isMobile ? 18 : 22,
+      lineHeight: isMobile ? 18 : isTV ? tv(24) : 22,
     },
 
     // 播放源和剧集样式
     bottomContainer: {
-      paddingHorizontal: spacing,
+      paddingHorizontal: sectionPadX,
     },
     sourcesContainer: {
-      marginTop: spacing,
+      marginTop: isTV ? Math.round(spacing * 0.5) : spacing,
     },
     sourcesTitleContainer: {
       flexDirection: "row",
       alignItems: "center",
-      marginBottom: spacing / 2,
+      marginBottom: isTV ? Math.round(spacing * 0.5) : spacing / 2,
     },
     sourcesTitle: {
-      fontSize: isMobile ? 16 : isTablet ? 18 : 20,
+      fontSize: isMobile ? 16 : isTablet ? 18 : tv(20),
+      ...(isTV ? { lineHeight: tv(26) } : {}),
       fontWeight: "bold",
       color: 'white',
     },
     sourceList: {
       flexDirection: "row",
       flexWrap: "wrap",
+      marginHorizontal: isMobile ? 0 : -tv(8),
     },
     sourceButton: {
-      margin: isMobile ? 4 : 8,
-      minHeight: isMobile ? 36 : 44,
+      margin: isMobile ? 4 : tv(8),
+      minHeight: isMobile ? 36 : tv(44),
     },
     sourceButtonText: {
       color: "white",
-      fontSize: isMobile ? 14 : 16,
+      fontSize: isMobile ? 14 : tv(16),
+      ...(isTV ? { lineHeight: tv(22) } : {}),
     },
     badge: {
       backgroundColor: "#666",
-      borderRadius: 10,
-      paddingHorizontal: 6,
-      paddingVertical: 2,
-      marginLeft: 8,
+      borderRadius: tv(10),
+      paddingHorizontal: isTV ? tv(8) : 6,
+      paddingVertical: isTV ? tv(3) : 2,
+      marginLeft: tv(8),
     },
     badgeText: {
       color: "#fff",
-      fontSize: isMobile ? 10 : 12,
+      fontSize: isMobile ? 10 : tv(12),
+      ...(isTV ? { lineHeight: tv(16) } : {}),
       fontWeight: "bold",
-      paddingBottom: 2.5,
+      paddingBottom: isTV ? 0 : 2.5,
     },
     selectedBadge: {
       backgroundColor: "#4c4c4c",
     },
 
     episodesContainer: {
-      marginTop: spacing,
+      marginTop: isTV ? Math.round(spacing * 1.2) : spacing,
       paddingBottom: spacing * 2,
     },
     episodesTitle: {
-      fontSize: isMobile ? 16 : isTablet ? 18 : 20,
+      fontSize: isMobile ? 16 : isTablet ? 18 : tv(20),
+      ...(isTV ? { lineHeight: tv(26) } : {}),
       fontWeight: "bold",
-      marginBottom: spacing / 2,
+      marginBottom: isTV ? Math.round(spacing * 0.5) : spacing / 2,
       color: 'white',
     },
     episodeList: {
       flexDirection: "row",
       flexWrap: "wrap",
+      marginHorizontal: isMobile ? 0 : -tv(6),
     },
     episodeButton: {
-      margin: isMobile ? 3 : 5,
-      minHeight: isMobile ? 32 : 36,
+      margin: isMobile ? 3 : tv(6),
+      minHeight: isMobile ? 32 : tv(42),
     },
     episodeButtonText: {
       color: "white",
-      fontSize: isMobile ? 12 : 14,
+      fontSize: isMobile ? 12 : tv(15),
+      ...(isTV ? { lineHeight: tv(20) } : {}),
     },
   });
 };

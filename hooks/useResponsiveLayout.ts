@@ -34,7 +34,14 @@ const getLayoutConfig = (
   height: number,
   isPortrait: boolean
 ): ResponsiveConfig => {
-  const spacing = deviceType === "mobile" ? 8 : deviceType === "tablet" ? 12 : 16;
+  const spacing =
+    deviceType === "mobile"
+      ? 8
+      : deviceType === "tablet"
+        ? 12
+        : width >= 1400
+          ? 24
+          : 16;
 
   let columns: number;
   let cardWidth: number;
@@ -56,9 +63,15 @@ const getLayoutConfig = (
 
     case "tv":
     default:
-      columns = 5;
-      cardWidth = 160; // Fixed width for TV
-      cardHeight = 240; // Fixed height for TV
+      if (width >= 1400) {
+        columns = 6;
+        cardWidth = Math.round((width - spacing * (columns + 2)) / columns);
+        cardHeight = Math.round(cardWidth * 1.4);
+      } else {
+        columns = 5;
+        cardWidth = 160; // Fixed width for smaller TV logical screens (e.g. 960dp Android TV)
+        cardHeight = 240;
+      }
       break;
   }
 

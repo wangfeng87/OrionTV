@@ -1,7 +1,7 @@
-import React, { useEffect, useRef, useCallback, memo, useMemo } from "react";
-import { StyleSheet, TouchableOpacity, BackHandler, AppState, AppStateStatus, View } from "react-native";
+import React, { useEffect, useRef, useCallback, memo, useMemo, useState } from "react";
+import { StyleSheet, TouchableOpacity, BackHandler, AppState, AppStateStatus, View, Platform } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Video } from "expo-av";
+import { Video, AVPlaybackStatus } from "expo-av";
 import { useKeepAwake } from "expo-keep-awake";
 import { ThemedView } from "@/components/ThemedView";
 import { PlayerControls } from "@/components/PlayerControls";
@@ -9,6 +9,7 @@ import { EpisodeSelectionModal } from "@/components/EpisodeSelectionModal";
 import { SourceSelectionModal } from "@/components/SourceSelectionModal";
 import { SpeedSelectionModal } from "@/components/SpeedSelectionModal";
 import { SeekingBar } from "@/components/SeekingBar";
+import { NativeTVPlayer, NativeTVPlayerHandle, NativePlaybackStatusEvent } from "@/components/NativeTVPlayer";
 // import { NextEpisodeOverlay } from "@/components/NextEpisodeOverlay";
 import VideoLoadingAnimation from "@/components/VideoLoadingAnimation";
 import useDetailStore from "@/stores/detailStore";
@@ -71,11 +72,14 @@ const createResponsiveStyles = (deviceType: string) => {
 
 export default function PlayScreen() {
   const videoRef = useRef<Video>(null);
+  const nativePlayerRef = useRef<NativeTVPlayerHandle>(null);
   const router = useRouter();
   useKeepAwake();
 
   // 响应式布局配置
   const { deviceType } = useResponsiveLayout();
+  const isAppleTVNative = Platform.OS === "ios" && Platform.isTV;
+  const [nativePlayerMounted, setNativePlayerMounted] = useState(false);
 
   const {
     episodeIndex: episodeIndexStr,
@@ -93,20 +97,29 @@ export default function PlayScreen() {
   const episodeIndex = parseInt(episodeIndexStr || "0", 10);
   const position = positionStr ? parseInt(positionStr, 10) : undefined;
 
-  const { detail } = useDetailStore();
+  const { detail, searchResults, setDetail } = useDetailStore();
   const source = sourceStr || detail?.source;
   const id = videoId || detail?.id.toString();
   const title = videoTitle || detail?.title;
   const {
     isLoading,
     showControls,
+    episodes,
+    currentEpisodeIndex,
+    status,
     // showNextEpisodeOverlay,
     initialPosition,
     introEndTime,
+    outroStartTime,
     playbackRate,
     setVideoRef,
     handlePlaybackStatusUpdate,
     setShowControls,
+    playEpisode,
+    setPlaybackRate,
+    setIntroEndTime,
+    setOutroStartTime,
+    handleVideoError,
     // setShowNextEpisodeOverlay,
     reset,
     loadVideo,
@@ -125,8 +138,14 @@ export default function PlayScreen() {
     detail: detail || undefined,
   });
 
-  // TV遥控器处理 - 总是调用hook，但根据设备类型决定是否使用结果
-  const tvRemoteHandler = useTVRemoteHandler();
+  // TV遥控器处理 - 总是调用hook，但原生Apple TV播放器期间禁用RN监听避免抢占事件
+  const tvRemoteHandler = useTVRemoteHandler(!isAppleTVNative && deviceType === "tv");
+
+  useEffect(() => {
+    if (isAppleTVNative && currentEpisode?.url && !nativePlayerMounted) {
+      setNativePlayerMounted(true);
+    }
+  }, [isAppleTVNative, currentEpisode?.url, nativePlayerMounted]);
 
   // 优化的动态样式 - 使用useMemo避免重复计算
   const dynamicStyles = useMemo(() => createResponsiveStyles(deviceType), [deviceType]);
@@ -164,7 +183,11 @@ export default function PlayScreen() {
   useEffect(() => {
     const handleAppStateChange = (nextAppState: AppStateStatus) => {
       if (nextAppState === "background" || nextAppState === "inactive") {
-        videoRef.current?.pauseAsync();
+        if (isAppleTVNative) {
+          nativePlayerRef.current?.pause();
+        } else {
+          videoRef.current?.pauseAsync();
+        }
       }
     };
 
@@ -173,7 +196,7 @@ export default function PlayScreen() {
     return () => {
       subscription.remove();
     };
-  }, []);
+  }, [isAppleTVNative]);
 
   useEffect(() => {
     const backAction = () => {
@@ -209,40 +232,167 @@ export default function PlayScreen() {
     };
   }, [isLoading]);
 
+  const nativeSources = useMemo(
+    () =>
+      searchResults.map((item) => ({
+        source: item.source,
+        sourceName: item.source_name,
+      })),
+    [searchResults]
+  );
+
+  const nativeEpisodes = useMemo(
+    () =>
+      episodes.map((ep) => ({
+        title: ep.title,
+      })),
+    [episodes]
+  );
+
+  const handleNativePlaybackStatus = useCallback(
+    (event: { nativeEvent: NativePlaybackStatusEvent }) => {
+      const payload = event.nativeEvent;
+      if (payload.isLoaded && usePlayerStore.getState().isLoading) {
+        usePlayerStore.setState({ isLoading: false });
+      }
+      const mappedStatus: AVPlaybackStatus = payload.isLoaded
+        ? {
+            isLoaded: true,
+            uri: currentEpisode?.url || "",
+            progressUpdateIntervalMillis: 500,
+            positionMillis: payload.positionMillis,
+            durationMillis: payload.durationMillis,
+            playableDurationMillis: payload.durationMillis,
+            seekMillisToleranceBefore: 0,
+            seekMillisToleranceAfter: 0,
+            shouldPlay: payload.isPlaying,
+            isPlaying: payload.isPlaying,
+            isBuffering: payload.isBuffering,
+            rate: payload.rate || playbackRate,
+            shouldCorrectPitch: true,
+            volume: 1,
+            isMuted: false,
+            audioPan: 0,
+            isLooping: false,
+            didJustFinish: payload.didJustFinish,
+          }
+        : { isLoaded: false };
+      handlePlaybackStatusUpdate(mappedStatus);
+    },
+    [currentEpisode?.url, handlePlaybackStatusUpdate, playbackRate]
+  );
+
+  const handleNativeSelectSource = useCallback(
+    (event: { nativeEvent: { index: number } }) => {
+      const idx = event.nativeEvent.index;
+      const target = searchResults[idx];
+      if (!target || target.source === detail?.source) return;
+      setDetail(target);
+      const currentPosition = status?.isLoaded ? status.positionMillis : undefined;
+      loadVideo({
+        source: target.source,
+        id: target.id.toString(),
+        episodeIndex: currentEpisodeIndex,
+        title: target.title,
+        position: currentPosition,
+      });
+    },
+    [searchResults, detail?.source, setDetail, status, loadVideo, currentEpisodeIndex]
+  );
+
   if (!detail) {
     return <VideoLoadingAnimation showProgressBar />;
   }
 
-  return (
-    <ThemedView focusable style={dynamicStyles.container}>
-      <TouchableOpacity
-        activeOpacity={1}
-        style={dynamicStyles.videoContainer}
-        onPress={onScreenPress}
-        disabled={deviceType !== "tv" && showControls} // 移动端和平板端在显示控制条时禁用触摸
-      >
-        {/* 条件渲染Video组件：只有在有有效URL时才渲染 */}
-        {currentEpisode?.url ? (
-          <Video ref={videoRef} style={dynamicStyles.videoPlayer} {...videoProps} />
+  if (isAppleTVNative) {
+    const mainTitle = [detail.title, currentEpisode?.title].filter(Boolean).join(" - ");
+    return (
+      <ThemedView style={dynamicStyles.container}>
+        {nativePlayerMounted ? (
+          <NativeTVPlayer
+            ref={nativePlayerRef}
+            style={dynamicStyles.videoPlayer}
+            url={currentEpisode?.url || ""}
+            title={mainTitle}
+            subtitle={detail.source_name || ""}
+            initialPositionMillis={initialPosition}
+            introEndTimeMillis={introEndTime || 0}
+            outroStartTimeMillis={outroStartTime || 0}
+            playbackRate={playbackRate}
+            episodes={nativeEpisodes}
+            currentEpisodeIndex={currentEpisodeIndex}
+            sources={nativeSources}
+            currentSource={detail.source}
+            onPlaybackStatus={handleNativePlaybackStatus}
+            onVideoError={(e) => {
+              if (currentEpisode?.url) {
+                logger.error(`[NATIVE_VIDEO_ERROR] ${e.nativeEvent.error}`);
+                handleVideoError("other", currentEpisode.url);
+              }
+            }}
+            onSelectEpisode={(e) => playEpisode(e.nativeEvent.index)}
+            onSelectSource={handleNativeSelectSource}
+            onRateChange={(e) => setPlaybackRate(e.nativeEvent.rate)}
+            onMarkIntro={(e) => setIntroEndTime(e.nativeEvent.positionMillis)}
+            onMarkOutro={(e) => setOutroStartTime(e.nativeEvent.outroFromEndMillis)}
+            onClearIntro={() => {
+              usePlayerStore.setState({ introEndTime: undefined });
+              usePlayerStore.getState()._savePlayRecord({ introEndTime: undefined }, { immediate: true });
+            }}
+            onClearOutro={() => {
+              usePlayerStore.setState({ outroStartTime: undefined });
+              usePlayerStore.getState()._savePlayRecord({ outroStartTime: undefined }, { immediate: true });
+            }}
+            onDismiss={() => router.back()}
+          />
         ) : (
           <LoadingContainer style={dynamicStyles.loadingContainer} currentEpisode={currentEpisode} />
         )}
+      </ThemedView>
+    );
+  }
 
-        {showControls && deviceType === "tv" && (
-          <PlayerControls showControls={showControls} setShowControls={setShowControls} />
-        )}
+  return (
+    <ThemedView style={dynamicStyles.container}>
+      {deviceType === "tv" ? (
+        <View style={dynamicStyles.videoContainer}>
+          {/* 条件渲染Video组件：只有在有有效URL时才渲染 */}
+          {currentEpisode?.url ? (
+            <Video ref={videoRef} style={dynamicStyles.videoPlayer} {...videoProps} />
+          ) : (
+            <LoadingContainer style={dynamicStyles.loadingContainer} currentEpisode={currentEpisode} />
+          )}
+        </View>
+      ) : (
+        <TouchableOpacity
+          activeOpacity={1}
+          style={dynamicStyles.videoContainer}
+          onPress={onScreenPress}
+          disabled={showControls} // 移动端和平板端在显示控制条时禁用触摸
+        >
+          {/* 条件渲染Video组件：只有在有有效URL时才渲染 */}
+          {currentEpisode?.url ? (
+            <Video ref={videoRef} style={dynamicStyles.videoPlayer} {...videoProps} />
+          ) : (
+            <LoadingContainer style={dynamicStyles.loadingContainer} currentEpisode={currentEpisode} />
+          )}
+        </TouchableOpacity>
+      )}
 
-        <SeekingBar />
+      {showControls && deviceType === "tv" && (
+        <PlayerControls showControls={showControls} setShowControls={setShowControls} />
+      )}
 
-        {/* 只在Video组件存在且正在加载时显示加载动画覆盖层 */}
-        {currentEpisode?.url && isLoading && (
-          <View style={dynamicStyles.loadingContainer}>
-            <VideoLoadingAnimation showProgressBar />
-          </View>
-        )}
+      <SeekingBar />
 
-        {/* <NextEpisodeOverlay visible={showNextEpisodeOverlay} onCancel={() => setShowNextEpisodeOverlay(false)} /> */}
-      </TouchableOpacity>
+      {/* 只在Video组件存在且正在加载时显示加载动画覆盖层 */}
+      {currentEpisode?.url && isLoading && (
+        <View style={dynamicStyles.loadingContainer}>
+          <VideoLoadingAnimation showProgressBar />
+        </View>
+      )}
+
+      {/* <NextEpisodeOverlay visible={showNextEpisodeOverlay} onCancel={() => setShowNextEpisodeOverlay(false)} /> */}
 
       <EpisodeSelectionModal />
       <SourceSelectionModal />

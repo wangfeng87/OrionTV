@@ -27,6 +27,7 @@ interface PlayerState {
   isSeeking: boolean;
   seekPosition: number;
   progressPosition: number;
+  isProgressBarFocused: boolean;
   initialPosition: number;
   playbackRate: number;
   introEndTime?: number;
@@ -45,15 +46,18 @@ interface PlayerState {
   handlePlaybackStatusUpdate: (newStatus: AVPlaybackStatus) => void;
   setLoading: (loading: boolean) => void;
   setShowControls: (show: boolean) => void;
+  setIsProgressBarFocused: (focused: boolean) => void;
   setShowEpisodeModal: (show: boolean) => void;
   setShowSourceModal: (show: boolean) => void;
   setShowSpeedModal: (show: boolean) => void;
   setShowNextEpisodeOverlay: (show: boolean) => void;
   setPlaybackRate: (rate: number) => void;
-  setIntroEndTime: () => void;
-  setOutroStartTime: () => void;
+  setIntroEndTime: (overridePositionMillis?: number) => void;
+  setOutroStartTime: (overrideOutroFromEndMillis?: number) => void;
   reset: () => void;
   _seekTimeout?: NodeJS.Timeout;
+  _seekExecuteTimeout?: NodeJS.Timeout;
+  _targetSeekMillis: number | null;
   _isRecordSaveThrottled: boolean;
   // Internal helper
   _savePlayRecord: (updates?: Partial<PlayRecord>, options?: { immediate?: boolean }) => void;
@@ -74,11 +78,14 @@ const usePlayerStore = create<PlayerState>((set, get) => ({
   isSeeking: false,
   seekPosition: 0,
   progressPosition: 0,
+  isProgressBarFocused: false,
   initialPosition: 0,
   playbackRate: 1.0,
   introEndTime: undefined,
   outroStartTime: undefined,
   _seekTimeout: undefined,
+  _seekExecuteTimeout: undefined,
+  _targetSeekMillis: null,
   _isRecordSaveThrottled: false,
 
   setVideoRef: (ref) => set({ videoRef: ref }),
@@ -272,36 +279,52 @@ const usePlayerStore = create<PlayerState>((set, get) => ({
     }
   },
 
-  seek: async (duration) => {
-    const { status, videoRef } = get();
+  seek: (duration) => {
+    const { status, isSeeking, _targetSeekMillis, _seekTimeout, _seekExecuteTimeout } = get();
     if (!status?.isLoaded || !status.durationMillis) return;
 
-    const newPosition = Math.max(0, Math.min(status.positionMillis + duration, status.durationMillis));
-    try {
-      await videoRef?.current?.setPositionAsync(newPosition);
-    } catch (error) {
-      logger.debug("Failed to seek video:", error);
-      Toast.show({ type: "error", text1: "快进/快退失败" });
-    }
+    const basePosition = isSeeking && _targetSeekMillis !== null ? _targetSeekMillis : status.positionMillis;
+    const newPosition = Math.max(0, Math.min(basePosition + duration, status.durationMillis));
 
     set({
       isSeeking: true,
       seekPosition: newPosition / status.durationMillis,
+      _targetSeekMillis: newPosition,
     });
 
-    if (get()._seekTimeout) {
-      clearTimeout(get()._seekTimeout);
+    if (_seekExecuteTimeout) {
+      clearTimeout(_seekExecuteTimeout);
     }
-    const timeoutId = setTimeout(() => set({ isSeeking: false }), 1000);
-    set({ _seekTimeout: timeoutId });
+    if (_seekTimeout) {
+      clearTimeout(_seekTimeout);
+    }
+
+    const executeTimeoutId = setTimeout(async () => {
+      const { videoRef: currentVideoRef, _targetSeekMillis: targetPos, status: currentStatus } = get();
+      if (targetPos === null || !currentStatus?.isLoaded) return;
+
+      try {
+        await currentVideoRef?.current?.setPositionAsync(targetPos);
+      } catch (error) {
+        logger.debug("Failed to seek video:", error);
+        Toast.show({ type: "error", text1: "快进/快退失败" });
+      }
+    }, 250);
+
+    const hideTimeoutId = setTimeout(() => {
+      set({ isSeeking: false, _targetSeekMillis: null });
+    }, 1200);
+
+    set({ _seekExecuteTimeout: executeTimeoutId, _seekTimeout: hideTimeoutId });
   },
 
-  setIntroEndTime: () => {
+  setIntroEndTime: (overridePositionMillis?: number) => {
     const { status, introEndTime: existingIntroEndTime } = get();
     const detail = useDetailStore.getState().detail;
-    if (!status?.isLoaded || !detail) return;
+    if (!detail) return;
+    if (overridePositionMillis === undefined && !status?.isLoaded) return;
 
-    if (existingIntroEndTime) {
+    if (existingIntroEndTime && overridePositionMillis === undefined) {
       // Clear the time
       set({ introEndTime: undefined });
       get()._savePlayRecord({ introEndTime: undefined }, { immediate: true });
@@ -311,7 +334,7 @@ const usePlayerStore = create<PlayerState>((set, get) => ({
       });
     } else {
       // Set the time
-      const newIntroEndTime = status.positionMillis;
+      const newIntroEndTime = overridePositionMillis ?? (status?.isLoaded ? status.positionMillis : 0);
       set({ introEndTime: newIntroEndTime });
       get()._savePlayRecord({ introEndTime: newIntroEndTime }, { immediate: true });
       Toast.show({
@@ -322,12 +345,13 @@ const usePlayerStore = create<PlayerState>((set, get) => ({
     }
   },
 
-  setOutroStartTime: () => {
+  setOutroStartTime: (overrideOutroFromEndMillis?: number) => {
     const { status, outroStartTime: existingOutroStartTime } = get();
     const detail = useDetailStore.getState().detail;
-    if (!status?.isLoaded || !detail) return;
+    if (!detail) return;
+    if (overrideOutroFromEndMillis === undefined && !status?.isLoaded) return;
 
-    if (existingOutroStartTime) {
+    if (existingOutroStartTime && overrideOutroFromEndMillis === undefined) {
       // Clear the time
       set({ outroStartTime: undefined });
       get()._savePlayRecord({ outroStartTime: undefined }, { immediate: true });
@@ -337,8 +361,9 @@ const usePlayerStore = create<PlayerState>((set, get) => ({
       });
     } else {
       // Set the time
-      if (!status.durationMillis) return;
-      const newOutroStartTime = status.durationMillis - status.positionMillis;
+      const newOutroStartTime =
+        overrideOutroFromEndMillis ?? (status?.isLoaded && status.durationMillis ? status.durationMillis - status.positionMillis : undefined);
+      if (newOutroStartTime === undefined) return;
       set({ outroStartTime: newOutroStartTime });
       get()._savePlayRecord({ outroStartTime: newOutroStartTime }, { immediate: true });
       Toast.show({
@@ -428,7 +453,8 @@ const usePlayerStore = create<PlayerState>((set, get) => ({
   },
 
   setLoading: (loading) => set({ isLoading: loading }),
-  setShowControls: (show) => set({ showControls: show }),
+  setShowControls: (show) => set(show ? { showControls: true } : { showControls: false, isProgressBarFocused: false }),
+  setIsProgressBarFocused: (focused) => set({ isProgressBarFocused: focused }),
   setShowEpisodeModal: (show) => set({ showEpisodeModal: show }),
   setShowSourceModal: (show) => set({ showSourceModal: show }),
   setShowSpeedModal: (show) => set({ showSpeedModal: show }),
@@ -452,12 +478,22 @@ const usePlayerStore = create<PlayerState>((set, get) => ({
   },
 
   reset: () => {
+    const { _seekTimeout, _seekExecuteTimeout } = get();
+    if (_seekTimeout) clearTimeout(_seekTimeout);
+    if (_seekExecuteTimeout) clearTimeout(_seekExecuteTimeout);
     set({
       episodes: [],
       currentEpisodeIndex: 0,
       status: null,
       isLoading: true,
       showControls: false,
+      isProgressBarFocused: false,
+      isSeeking: false,
+      seekPosition: 0,
+      progressPosition: 0,
+      _seekTimeout: undefined,
+      _seekExecuteTimeout: undefined,
+      _targetSeekMillis: null,
       showEpisodeModal: false,
       showSourceModal: false,
       showSpeedModal: false,

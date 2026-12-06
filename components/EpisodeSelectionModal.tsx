@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { View, Text, StyleSheet, Modal, FlatList } from "react-native";
 import { StyledButton } from "./StyledButton";
 import usePlayerStore from "@/stores/playerStore";
+import { useResponsiveLayout } from "@/hooks/useResponsiveLayout";
+import { useScale } from "@/hooks/useScale";
 
 interface EpisodeSelectionModalProps {}
 
@@ -10,6 +12,9 @@ export const EpisodeSelectionModal: React.FC<EpisodeSelectionModalProps> = () =>
 
   const [episodeGroupSize] = useState(30);
   const [selectedEpisodeGroup, setSelectedEpisodeGroup] = useState(Math.floor(currentEpisodeIndex / episodeGroupSize));
+  const { deviceType } = useResponsiveLayout();
+  const scale = useScale();
+  const uiScale = deviceType === "tv" ? Math.min(Math.max(1, scale * 0.78), 1.5) : 1;
 
   const onSelectEpisode = (index: number) => {
     playEpisode(index);
@@ -23,8 +28,10 @@ export const EpisodeSelectionModal: React.FC<EpisodeSelectionModalProps> = () =>
   return (
     <Modal visible={showEpisodeModal} transparent={true} animationType="slide" onRequestClose={onClose}>
       <View style={styles.modalContainer}>
-        <View style={styles.modalContent}>
-          <Text style={styles.modalTitle}>选择剧集</Text>
+        <View style={[styles.modalContent, { width: Math.round(600 * uiScale), padding: Math.round(24 * uiScale) }]}>
+          <Text style={[styles.modalTitle, { fontSize: Math.round(22 * uiScale), marginBottom: Math.round(16 * uiScale) }]}>
+            选择剧集
+          </Text>
 
           {episodes.length > episodeGroupSize && (
             <View style={styles.episodeGroupContainer}>
@@ -37,8 +44,11 @@ export const EpisodeSelectionModal: React.FC<EpisodeSelectionModalProps> = () =>
                   )}`}
                   onPress={() => setSelectedEpisodeGroup(groupIndex)}
                   isSelected={selectedEpisodeGroup === groupIndex}
-                  style={styles.episodeGroupButton}
-                  textStyle={styles.episodeGroupButtonText}
+                  style={[
+                    styles.episodeGroupButton,
+                    { paddingHorizontal: Math.round(10 * uiScale), margin: Math.round(8 * uiScale) },
+                  ]}
+                  textStyle={[styles.episodeGroupButtonText, { fontSize: Math.round(14 * uiScale) }]}
                 />
               ))}
             </View>
@@ -59,8 +69,11 @@ export const EpisodeSelectionModal: React.FC<EpisodeSelectionModalProps> = () =>
                   onPress={() => onSelectEpisode(absoluteIndex)}
                   isSelected={currentEpisodeIndex === absoluteIndex}
                   hasTVPreferredFocus={currentEpisodeIndex === absoluteIndex}
-                  style={styles.episodeItem}
-                  textStyle={styles.episodeItemText}
+                  style={[
+                    styles.episodeItem,
+                    { paddingVertical: Math.round(6 * uiScale), margin: Math.round(5 * uiScale) },
+                  ]}
+                  textStyle={[styles.episodeItemText, { fontSize: Math.round(16 * uiScale) }]}
                 />
               );
             }}

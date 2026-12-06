@@ -4,6 +4,7 @@ import { ThemedText } from "./ThemedText";
 import { Colors } from "@/constants/Colors";
 import { useButtonAnimation } from "@/hooks/useAnimation";
 import { useResponsiveLayout } from "@/hooks/useResponsiveLayout";
+import { useScale } from "@/hooks/useScale";
 
 interface StyledButtonProps extends PressableProps {
   children?: React.ReactNode;
@@ -21,6 +22,8 @@ export const StyledButton = forwardRef<View, StyledButtonProps>(
     const [isFocused, setIsFocused] = React.useState(false);
     const animationStyle = useButtonAnimation(isFocused);
     const deviceType = useResponsiveLayout().deviceType;
+    const scale = useScale();
+    const tvButtonScale = deviceType === "tv" ? Math.min(Math.max(1, scale * 0.72), 1.45) : 1;
 
     const variantStyles = {
       default: StyleSheet.create({
@@ -76,9 +79,9 @@ export const StyledButton = forwardRef<View, StyledButtonProps>(
 
     const styles = StyleSheet.create({
       button: {
-        paddingHorizontal: 16,
-        paddingVertical: 10,
-        borderRadius: 8,
+        paddingHorizontal: Math.round(16 * tvButtonScale),
+        paddingVertical: Math.round(10 * tvButtonScale),
+        borderRadius: Math.round(8 * tvButtonScale),
         borderWidth: 2,
         borderColor: "transparent",
         flexDirection: "row",
@@ -98,7 +101,7 @@ export const StyledButton = forwardRef<View, StyledButtonProps>(
         backgroundColor: colors.tint,
       },
       text: {
-        fontSize: 16,
+        fontSize: Math.round(16 * tvButtonScale),
         fontWeight: "500",
         color: colors.text,
       },
