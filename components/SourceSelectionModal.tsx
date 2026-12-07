@@ -1,6 +1,7 @@
 import React from "react";
-import { View, Text, StyleSheet, Modal, FlatList } from "react-native";
+import { View, StyleSheet, Modal, FlatList } from "react-native";
 import { StyledButton } from "./StyledButton";
+import { ThemedText } from "./ThemedText";
 import useDetailStore from "@/stores/detailStore";
 import usePlayerStore from "@/stores/playerStore";
 import { useResponsiveLayout } from "@/hooks/useResponsiveLayout";
@@ -12,9 +13,16 @@ const logger = Logger.withTag('SourceSelectionModal');
 export const SourceSelectionModal: React.FC = () => {
   const { showSourceModal, setShowSourceModal, loadVideo, currentEpisodeIndex, status } = usePlayerStore();
   const { searchResults, detail, setDetail } = useDetailStore();
-  const { deviceType } = useResponsiveLayout();
+  const { deviceType, screenWidth, spacing } = useResponsiveLayout();
   const scale = useScale();
-  const uiScale = deviceType === "tv" ? Math.min(Math.max(1, scale * 0.78), 1.5) : 1;
+  const modalWidth =
+    deviceType === "mobile"
+      ? Math.min(Math.round(screenWidth * 0.88), 400)
+      : deviceType === "tablet"
+      ? Math.min(Math.round(screenWidth * 0.65), 540)
+      : Math.min(Math.round(screenWidth * 0.5), Math.round(600 * scale));
+  const numColumns = deviceType === "mobile" ? 2 : 3;
+  const titleFontSize = Math.round((deviceType === "mobile" ? 18 : 22) * scale);
 
   const onSelectSource = (index: number) => {
     logger.debug("onSelectSource", index, searchResults[index].source, detail?.source);
@@ -42,24 +50,36 @@ export const SourceSelectionModal: React.FC = () => {
   return (
     <Modal visible={showSourceModal} transparent={true} animationType="slide" onRequestClose={onClose}>
       <View style={styles.modalContainer}>
-        <View style={[styles.modalContent, { width: Math.round(600 * uiScale), padding: Math.round(24 * uiScale) }]}>
-          <Text style={[styles.modalTitle, { fontSize: Math.round(22 * uiScale), marginBottom: Math.round(16 * uiScale) }]}>
+        <View style={[styles.modalContent, { width: modalWidth, padding: spacing * 1.5 }]}>
+          <ThemedText
+            style={[
+              styles.modalTitle,
+              {
+                fontSize: titleFontSize,
+                lineHeight: Math.round(titleFontSize * 1.3),
+                marginBottom: spacing,
+              },
+            ]}
+          >
             选择播放源
-          </Text>
+          </ThemedText>
           <FlatList
+            key={`source-grid-${numColumns}`}
             data={searchResults}
-            numColumns={3}
-            contentContainerStyle={styles.sourceList}
+            numColumns={numColumns}
+            contentContainerStyle={[styles.sourceList, { padding: spacing / 2 }]}
             keyExtractor={(item, index) => `source-${item.source}-${index}`}
             renderItem={({ item, index }) => (
-              <StyledButton
-                text={item.source_name}
-                onPress={() => onSelectSource(index)}
-                isSelected={detail?.source === item.source}
-                hasTVPreferredFocus={detail?.source === item.source}
-                style={[styles.sourceItem, { paddingVertical: Math.round(6 * uiScale), margin: Math.round(6 * uiScale) }]}
-                textStyle={[styles.sourceItemText, { fontSize: Math.round(16 * uiScale) }]}
-              />
+              <View style={{ width: `${100 / numColumns}%`, padding: spacing / 2 }}>
+                <StyledButton
+                  text={item.source_name}
+                  onPress={() => onSelectSource(index)}
+                  isSelected={detail?.source === item.source}
+                  hasTVPreferredFocus={detail?.source === item.source}
+                  style={styles.sourceItem}
+                  textStyle={{ fontSize: Math.round(15 * scale), lineHeight: Math.round(20 * scale) }}
+                />
+              </View>
             )}
           />
         </View>
@@ -76,29 +96,18 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
   },
   modalContent: {
-    width: 600,
     height: "100%",
     backgroundColor: "rgba(0, 0, 0, 0.85)",
-    padding: 20,
   },
   modalTitle: {
     color: "white",
-    marginBottom: 12,
     textAlign: "center",
-    fontSize: 18,
     fontWeight: "bold",
   },
   sourceList: {
     justifyContent: "flex-start",
   },
   sourceItem: {
-    paddingVertical: 2,
-    margin: 4,
-    marginLeft: 10,
-    marginRight: 8,
-    width: "30%",
-  },
-  sourceItemText: {
-    fontSize: 14,
+    width: "100%",
   },
 });

@@ -187,7 +187,7 @@ export default function HomeScreen() {
 
   const renderFooter = () => {
     if (!loadingMore) return null;
-    return <ActivityIndicator style={{ marginVertical: 20 }} size="large" />;
+    return <ActivityIndicator style={{ marginVertical: spacing }} size="large" />;
   };
 
   // 检查是否需要显示API配置提示
@@ -204,28 +204,33 @@ export default function HomeScreen() {
       <View style={dynamicStyles.headerContainer}>
         <View style={{ flexDirection: "row", alignItems: "center" }}>
           <ThemedText style={dynamicStyles.headerTitle}>首页</ThemedText>
-          <Pressable android_ripple={Platform.isTV || deviceType !== 'tv'? { color: 'transparent' } : { color: Colors.dark.link }} style={{ marginLeft: 20 }} onPress={() => router.push("/live")}>
+          <Pressable
+            android_ripple={Platform.isTV || deviceType !== 'tv' ? { color: 'transparent' } : { color: Colors.dark.link }}
+            style={dynamicStyles.liveButton}
+            onPress={() => router.push("/live")}
+          >
             {({ focused }) => (
               <ThemedText style={[dynamicStyles.headerTitle, { color: focused ? "white" : "grey" }]}>直播</ThemedText>
             )}
           </Pressable>
         </View>
         <View style={dynamicStyles.rightHeaderButtons}>
-          <StyledButton style={dynamicStyles.iconButton} onPress={() => router.push("/favorites")} variant="ghost">
+          <StyledButton iconOnly style={dynamicStyles.iconButton} onPress={() => router.push("/favorites")} variant="ghost">
             <Heart color={colorScheme === "dark" ? "white" : "black"} size={headerIconSize} />
           </StyledButton>
           <StyledButton
+            iconOnly
             style={dynamicStyles.iconButton}
             onPress={() => router.push({ pathname: "/search" })}
             variant="ghost"
           >
             <Search color={colorScheme === "dark" ? "white" : "black"} size={headerIconSize} />
           </StyledButton>
-          <StyledButton style={dynamicStyles.iconButton} onPress={() => router.push("/settings")} variant="ghost">
+          <StyledButton iconOnly style={dynamicStyles.iconButton} onPress={() => router.push("/settings")} variant="ghost">
             <Settings color={colorScheme === "dark" ? "white" : "black"} size={headerIconSize} />
           </StyledButton>
           {isLoggedIn && (
-            <StyledButton style={dynamicStyles.iconButton} onPress={logout} variant="ghost">
+            <StyledButton iconOnly style={dynamicStyles.iconButton} onPress={logout} variant="ghost">
               <LogOut color={colorScheme === "dark" ? "white" : "black"} size={headerIconSize} />
             </StyledButton>
           )}
@@ -235,10 +240,12 @@ export default function HomeScreen() {
   };
 
   // 动态样式
+  const headerTitleFontSize = deviceType === "mobile" ? 24 : deviceType === "tablet" ? 28 : Math.round(30 * tvScale);
+  const categoryFontSize = deviceType === "mobile" ? 14 : deviceType === "tv" ? Math.round(16 * tvScale) : 16;
   const dynamicStyles = StyleSheet.create({
     container: {
       flex: 1,
-      paddingTop: deviceType === "mobile" ? insets.top : deviceType === "tablet" ? insets.top + 20 : 40,
+      paddingTop: deviceType === "mobile" ? insets.top : deviceType === "tablet" ? insets.top + spacing : spacing * 1.5,
     },
     headerContainer: {
       flexDirection: "row",
@@ -248,9 +255,16 @@ export default function HomeScreen() {
       marginBottom: spacing,
     },
     headerTitle: {
-      fontSize: deviceType === "mobile" ? 24 : deviceType === "tablet" ? 28 : Math.round(30 * tvScale),
+      fontSize: headerTitleFontSize,
+      lineHeight: Math.round(headerTitleFontSize * 1.3),
       fontWeight: "bold",
-      paddingTop: 16,
+      paddingTop: spacing,
+    },
+    liveButton: {
+      marginLeft: spacing,
+      paddingHorizontal: spacing / 2,
+      minHeight: deviceType === "tv" ? Math.round(60 * tvScale) : 48,
+      justifyContent: "center",
     },
     rightHeaderButtons: {
       flexDirection: "row",
@@ -273,7 +287,8 @@ export default function HomeScreen() {
       marginHorizontal: deviceType === "tv" ? spacing / 4 : spacing / 2, // TV端使用更小的间距
     },
     categoryText: {
-      fontSize: deviceType === "mobile" ? 14 : deviceType === "tv" ? Math.round(16 * tvScale) : 16,
+      fontSize: categoryFontSize,
+      lineHeight: Math.round(categoryFontSize * 1.35),
       fontWeight: "500",
     },
     contentContainer: {

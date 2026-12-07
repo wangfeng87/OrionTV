@@ -3,6 +3,7 @@ import { StyleSheet, Pressable, Platform } from "react-native";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
 import { useResponsiveLayout } from "@/hooks/useResponsiveLayout";
+import { useScale } from "@/hooks/useScale";
 
 interface SettingsSectionProps {
   children: React.ReactNode;
@@ -14,7 +15,9 @@ interface SettingsSectionProps {
 
 export const SettingsSection: React.FC<SettingsSectionProps> = ({ children, onFocus, onBlur, onPress, focusable = false }) => {
   const [isFocused, setIsFocused] = useState(false);
-  const deviceType = useResponsiveLayout().deviceType;
+  const { deviceType, spacing } = useResponsiveLayout();
+  const scale = useScale();
+  const styles = createStyles(spacing, scale);
 
   const handleFocus = () => {
     setIsFocused(true);
@@ -50,19 +53,20 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({ children, onFo
   );
 };
 
-const styles = StyleSheet.create({
-  section: {
-    padding: 20,
-    marginBottom: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#333",
-  },
-  sectionFocused: {
-    borderColor: Colors.dark.primary,
-    backgroundColor: "#007AFF10",
-  },
-  sectionPressable: {
-    width: "100%",
-  },
-});
+const createStyles = (spacing: number, scale: number) =>
+  StyleSheet.create({
+    section: {
+      padding: Math.round(spacing * 1.25),
+      marginBottom: spacing,
+      borderRadius: Math.round(12 * scale),
+      borderWidth: 1,
+      borderColor: "#333",
+    },
+    sectionFocused: {
+      borderColor: Colors.dark.primary,
+      backgroundColor: "#007AFF10",
+    },
+    sectionPressable: {
+      width: "100%",
+    },
+  });

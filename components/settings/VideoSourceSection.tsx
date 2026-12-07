@@ -5,6 +5,8 @@ import { ThemedText } from "@/components/ThemedText";
 import { SettingsSection } from "./SettingsSection";
 import { useSettingsStore } from "@/stores/settingsStore";
 import useSourceStore, { useSources } from "@/stores/sourceStore";
+import { useResponsiveLayout } from "@/hooks/useResponsiveLayout";
+import { useScale } from "@/hooks/useScale";
 
 interface VideoSourceSectionProps {
   onChanged: () => void;
@@ -18,6 +20,11 @@ export const VideoSourceSection: React.FC<VideoSourceSectionProps> = ({ onChange
   const { videoSource } = useSettingsStore();
   const resources = useSources();
   const { toggleResourceEnabled } = useSourceStore();
+  const { deviceType, spacing } = useResponsiveLayout();
+  const scale = useScale();
+  const isTV = deviceType === "tv";
+  const numColumns = deviceType === "mobile" ? 1 : deviceType === "tablet" ? 2 : 3;
+  const styles = createStyles(deviceType, spacing, scale, numColumns);
 
   const handleToggle = useCallback(
     (resourceKey: string) => {
@@ -66,10 +73,13 @@ export const VideoSourceSection: React.FC<VideoSourceSectionProps> = ({ onChange
         <Pressable
           hasTVPreferredFocus={isFocused}
           style={[styles.resourcePressable, isFocused && styles.resourceFocused]}
+          onPress={() => handleToggle(item.source)}
           onFocus={() => setFocusedIndex(index)}
           onBlur={() => setFocusedIndex(null)}
         >
-          <ThemedText style={styles.resourceName}>{item.source_name}</ThemedText>
+          <ThemedText style={styles.resourceName} numberOfLines={1} ellipsizeMode="tail">
+            {item.source_name}
+          </ThemedText>
           <Switch
             value={isEnabled}
             onValueChange={() => {}} // 禁用Switch的直接交互
@@ -88,11 +98,12 @@ export const VideoSourceSection: React.FC<VideoSourceSectionProps> = ({ onChange
 
       {resources.length > 0 && (
         <FlatList
+          key={`source-grid-${numColumns}`}
           data={resources}
           renderItem={renderResourceItem}
           keyExtractor={(item) => item.source}
-          numColumns={3}
-          columnWrapperStyle={styles.row}
+          numColumns={numColumns}
+          columnWrapperStyle={numColumns > 1 ? styles.row : undefined}
           contentContainerStyle={styles.flatListContainer}
           scrollEnabled={false}
         />
@@ -101,50 +112,60 @@ export const VideoSourceSection: React.FC<VideoSourceSectionProps> = ({ onChange
   );
 };
 
-const styles = StyleSheet.create({
-  sectionTitle: {
-    fontSize: 20,
-    fontWeight: "bold",
-    marginBottom: 16,
-  },
-  flatListContainer: {
-    gap: 12,
-  },
-  row: {
-    justifyContent: "flex-start",
-  },
-  resourceItem: {
-    width: "32%",
-    marginHorizontal: 6,
-    marginVertical: 6,
-    borderRadius: 8,
-    overflow: "hidden",
-    justifyContent: "flex-start",
-  },
-  resourcePressable: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "flex-start",
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    backgroundColor: "#2a2a2a",
-    borderRadius: 8,
-    minHeight: 56,
-  },
-  resourceFocused: {
-    backgroundColor: "#3a3a3c",
-    borderWidth: 2,
-    borderColor: "#007AFF",
-    shadowColor: "#007AFF",
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.8,
-    shadowRadius: 10,
-    elevation: 5,
-  },
-  resourceName: {
-    fontSize: 14,
-    fontWeight: "600",
-    flex: 1,
-    marginRight: 8,
-  },
-});
+const createStyles = (deviceType: string, spacing: number, scale: number, numColumns: number) => {
+  const isTV = deviceType === "tv";
+  const minHeight = isTV ? Math.round(60 * scale) : deviceType === "tablet" ? 48 : 44;
+  const titleFontSize = Math.round((deviceType === "mobile" ? 18 : 20) * scale);
+  const itemFontSize = Math.round((deviceType === "mobile" ? 14 : 15) * scale);
+
+  return StyleSheet.create({
+    sectionTitle: {
+      fontSize: titleFontSize,
+      lineHeight: Math.round(titleFontSize * 1.3),
+      fontWeight: "bold",
+      marginBottom: spacing,
+    },
+    flatListContainer: {
+      padding: spacing / 2,
+    },
+    row: {
+      justifyContent: "flex-start",
+    },
+    resourceItem: {
+      width: `${100 / numColumns}%`,
+      padding: spacing / 2,
+    },
+    resourcePressable: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "flex-start",
+      paddingVertical: spacing * 0.75,
+      paddingHorizontal: spacing,
+      backgroundColor: "#2a2a2a",
+      borderRadius: Math.round(8 * scale),
+      borderWidth: 2,
+      borderColor: "transparent",
+      minHeight,
+    },
+    resourceFocused: {
+      backgroundColor: "#3a3a3c",
+      borderColor: "#007AFF",
+      ...(isTV
+        ? {}
+        : {
+            shadowColor: "#007AFF",
+            shadowOffset: { width: 0, height: 0 },
+            shadowOpacity: 0.8,
+            shadowRadius: 10,
+            elevation: 5,
+          }),
+    },
+    resourceName: {
+      fontSize: itemFontSize,
+      lineHeight: Math.round(itemFontSize * 1.3),
+      fontWeight: "600",
+      flex: 1,
+      marginRight: spacing / 2,
+    },
+  });
+};

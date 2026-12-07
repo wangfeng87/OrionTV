@@ -8,6 +8,7 @@ import { useRemoteControlStore } from "@/stores/remoteControlStore";
 import { useButtonAnimation } from "@/hooks/useAnimation";
 import { Colors } from "@/constants/Colors";
 import { useResponsiveLayout } from "@/hooks/useResponsiveLayout";
+import { useScale } from "@/hooks/useScale";
 
 interface RemoteInputSectionProps {
   onChanged: () => void;
@@ -21,7 +22,9 @@ export const RemoteInputSection: React.FC<RemoteInputSectionProps> = ({ onChange
   const { isServerRunning, serverUrl, error } = useRemoteControlStore();
   const [isFocused, setIsFocused] = React.useState(false);
   const animationStyle = useButtonAnimation(isFocused, 1.2);
-  const deviceType = useResponsiveLayout().deviceType;
+  const { deviceType, spacing } = useResponsiveLayout();
+  const scale = useScale();
+  const styles = createStyles(deviceType, spacing, scale);
 
   const handleToggle = useCallback(
     (enabled: boolean) => {
@@ -65,14 +68,14 @@ export const RemoteInputSection: React.FC<RemoteInputSectionProps> = ({ onChange
         <View style={styles.settingInfo}>
           <ThemedText style={styles.settingName}>启用远程输入</ThemedText>
         </View>
-        <Animated.View style={animationStyle}>
-          { Platform.OS === 'ios' && Platform.isTV ? (
+        <Animated.View style={[animationStyle, styles.toggleWrapper]}>
+          {Platform.OS === 'ios' && deviceType === 'tv' ? (
             <TouchableOpacity
               activeOpacity={0.8}
               onPress={() => handlePress()}
-              style={styles.statusLabel}
+              style={styles.tvToggleButton}
             >
-              <ThemedText style={styles.statusValue}>{remoteInputEnabled ? '已启用' : '已禁用'}</ThemedText>
+              <ThemedText style={styles.tvToggleText}>{remoteInputEnabled ? '已启用' : '已禁用'}</ThemedText>
             </TouchableOpacity>
           ) : (
             <Switch
@@ -115,50 +118,67 @@ export const RemoteInputSection: React.FC<RemoteInputSectionProps> = ({ onChange
   );
 };
 
-const styles = StyleSheet.create({
-  settingItem: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingVertical: 12,
-  },
-  settingInfo: {
-    flex: 1,
-  },
-  settingName: {
-    fontSize: 16,
-    fontWeight: "bold",
-    marginBottom: 4,
-  },
-  settingDescription: {
-    fontSize: 14,
-    color: "#888",
-  },
-  statusContainer: {
-    marginTop: 16,
-    padding: 16,
-    backgroundColor: "#2a2a2c",
-    borderRadius: 8,
-  },
-  statusItem: {
-    flexDirection: "row",
-    marginBottom: 8,
-  },
-  statusLabel: {
-    fontSize: 14,
-    color: "#ccc",
-    minWidth: 80,
-  },
-  statusValue: {
-    fontSize: 14,
-    flex: 1,
-  },
-  actionButtons: {
-    flexDirection: "row",
-    gap: 12,
-    marginTop: 12,
-  },
-  actionButton: {
-    flex: 1,
-  },
-});
+const createStyles = (deviceType: string, spacing: number, scale: number) => {
+  const isTV = deviceType === "tv";
+  const minTouchTarget = isTV ? Math.round(60 * scale) : deviceType === "tablet" ? 48 : 44;
+  const titleFontSize = Math.round(16 * scale);
+  const bodyFontSize = Math.round(14 * scale);
+
+  return StyleSheet.create({
+    settingItem: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      paddingVertical: spacing * 0.75,
+    },
+    settingInfo: {
+      flex: 1,
+      paddingRight: spacing,
+    },
+    settingName: {
+      fontSize: titleFontSize,
+      lineHeight: Math.round(titleFontSize * 1.3),
+      fontWeight: "bold",
+      marginBottom: spacing * 0.25,
+    },
+    toggleWrapper: {
+      marginRight: isTV ? spacing * 0.75 : 0,
+    },
+    tvToggleButton: {
+      minHeight: minTouchTarget,
+      minWidth: Math.round(90 * scale),
+      paddingHorizontal: spacing,
+      justifyContent: "center",
+      alignItems: "center",
+      borderRadius: Math.round(8 * scale),
+      backgroundColor: "#2a2a2c",
+    },
+    tvToggleText: {
+      fontSize: bodyFontSize,
+      lineHeight: Math.round(bodyFontSize * 1.3),
+      fontWeight: "600",
+    },
+    statusContainer: {
+      marginTop: spacing,
+      padding: spacing,
+      backgroundColor: "#2a2a2c",
+      borderRadius: Math.round(8 * scale),
+    },
+    statusItem: {
+      flexDirection: "row",
+      marginBottom: spacing * 0.5,
+    },
+    statusLabel: {
+      fontSize: bodyFontSize,
+      lineHeight: Math.round(bodyFontSize * 1.3),
+      color: "#ccc",
+      minWidth: Math.round(80 * scale),
+    },
+    statusValue: {
+      fontSize: bodyFontSize,
+      lineHeight: Math.round(bodyFontSize * 1.3),
+      flex: 1,
+      flexShrink: 1,
+    },
+  });
+};

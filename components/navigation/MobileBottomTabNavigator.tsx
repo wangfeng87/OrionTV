@@ -1,10 +1,10 @@
 import React from 'react';
-import { View, StyleSheet, TouchableOpacity, Text, Platform } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Text } from 'react-native';
 import { useRouter, usePathname } from 'expo-router';
 import { Home, Search, Heart, Settings, Tv } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '@/constants/Colors';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
-import { DeviceUtils } from '@/utils/DeviceUtils';
 
 interface TabItem {
   key: string;
@@ -25,6 +25,7 @@ const MobileBottomTabNavigator: React.FC = () => {
   const router = useRouter();
   const pathname = usePathname();
   const { spacing, deviceType } = useResponsiveLayout();
+  const insets = useSafeAreaInsets();
   
   // 在手机端过滤掉直播 tab
   const filteredTabs = tabs.filter(tab => 
@@ -45,7 +46,8 @@ const MobileBottomTabNavigator: React.FC = () => {
     return false;
   };
 
-  const dynamicStyles = createStyles(spacing);
+  const iconSize = deviceType === 'tablet' ? 22 : 20;
+  const dynamicStyles = createStyles(spacing, deviceType, insets.bottom);
 
   return (
     <View style={dynamicStyles.container}>
@@ -61,14 +63,17 @@ const MobileBottomTabNavigator: React.FC = () => {
             activeOpacity={0.7}
           >
             <IconComponent
-              size={20}
+              size={iconSize}
               color={isActive ? Colors.dark.primary : '#888'}
               strokeWidth={isActive ? 2.5 : 2}
             />
-            <Text style={[
-              dynamicStyles.tabLabel,
-              isActive && dynamicStyles.activeTabLabel
-            ]}>
+            <Text
+              style={[
+                dynamicStyles.tabLabel,
+                isActive && dynamicStyles.activeTabLabel
+              ]}
+              numberOfLines={1}
+            >
               {tab.label}
             </Text>
           </TouchableOpacity>
@@ -78,9 +83,9 @@ const MobileBottomTabNavigator: React.FC = () => {
   );
 };
 
-const createStyles = (spacing: number) => {
-  const minTouchTarget = DeviceUtils.getMinTouchTargetSize();
-  
+const createStyles = (spacing: number, deviceType: string, bottomInset: number) => {
+  const minTouchTarget = deviceType === 'tv' ? 60 : deviceType === 'tablet' ? 48 : 44;
+
   return StyleSheet.create({
     container: {
       flexDirection: 'row',
@@ -88,7 +93,7 @@ const createStyles = (spacing: number) => {
       borderTopWidth: 1,
       borderTopColor: '#333',
       paddingTop: spacing / 2,
-      paddingBottom: Platform.OS === 'ios' ? spacing * 2 : spacing,
+      paddingBottom: Math.max(bottomInset, spacing),
       paddingHorizontal: spacing,
       shadowColor: '#000',
       shadowOffset: {
@@ -111,7 +116,8 @@ const createStyles = (spacing: number) => {
       backgroundColor: 'rgba(64, 156, 255, 0.1)',
     },
     tabLabel: {
-      fontSize: 11,
+      fontSize: 12,
+      lineHeight: 16,
       color: '#888',
       marginTop: 2,
       fontWeight: '500',

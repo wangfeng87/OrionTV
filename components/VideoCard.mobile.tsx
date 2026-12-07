@@ -157,7 +157,7 @@ const VideoCardMobile = forwardRef<View, VideoCardMobileProps>(
             {/* 来源 */}
             {sourceName && (
               <View style={styles.sourceNameBadge}>
-                <Text style={styles.badgeText}>{sourceName}</Text>
+                <Text style={styles.badgeText} numberOfLines={1} ellipsizeMode="tail">{sourceName}</Text>
               </View>
             )}
           </View>
@@ -258,6 +258,7 @@ const createMobileStyles = (cardWidth: number, cardHeight: number, spacing: numb
       position: "absolute",
       bottom: 6,
       left: 6,
+      maxWidth: "48%",
       backgroundColor: "rgba(0, 0, 0, 0.7)",
       borderRadius: 4,
       paddingHorizontal: 4,

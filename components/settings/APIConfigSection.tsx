@@ -8,6 +8,7 @@ import { useRemoteControlStore } from "@/stores/remoteControlStore";
 import { useButtonAnimation } from "@/hooks/useAnimation";
 import { Colors } from "@/constants/Colors";
 import { useResponsiveLayout } from "@/hooks/useResponsiveLayout";
+import { useScale } from "@/hooks/useScale";
 
 interface APIConfigSectionProps {
   onChanged: () => void;
@@ -29,7 +30,9 @@ export const APIConfigSection = forwardRef<APIConfigSectionRef, APIConfigSection
     const [isSectionFocused, setIsSectionFocused] = useState(false);
     const inputRef = useRef<TextInput>(null);
     const inputAnimationStyle = useButtonAnimation(isSectionFocused, 1.01);
-    const deviceType = useResponsiveLayout().deviceType;
+    const { deviceType, spacing } = useResponsiveLayout();
+    const scale = useScale();
+    const styles = createStyles(deviceType, spacing, scale);
 
     const handleUrlChange = (url: string) => {
       setApiBaseUrl(url);
@@ -89,7 +92,9 @@ export const APIConfigSection = forwardRef<APIConfigSectionRef, APIConfigSection
           <View style={styles.titleContainer}>
             <ThemedText style={styles.sectionTitle}>API 地址</ThemedText>
             {!hideDescription && remoteInputEnabled && serverUrl && (
-              <ThemedText style={styles.subtitle}>用手机访问 {serverUrl}，可远程输入</ThemedText>
+              <ThemedText style={styles.subtitle} numberOfLines={2} ellipsizeMode="tail">
+                用手机访问 {serverUrl}，可远程输入
+              </ThemedText>
             )}
           </View>
           <Animated.View style={inputAnimationStyle}>
@@ -128,46 +133,64 @@ export const APIConfigSection = forwardRef<APIConfigSectionRef, APIConfigSection
 
 APIConfigSection.displayName = "APIConfigSection";
 
-const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 8,
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: "bold",
-    marginRight: 12,
-  },
-  subtitle: {
-    fontSize: 12,
-    color: "#888",
-    fontStyle: "italic",
-  },
-  inputContainer: {
-    marginBottom: 12,
-  },
-  label: {
-    fontSize: 16,
-    marginBottom: 8,
-    color: "#ccc",
-  },
-  input: {
-    height: 50,
-    borderWidth: 2,
-    borderRadius: 8,
-    paddingHorizontal: 15,
-    fontSize: 16,
-    backgroundColor: "#3a3a3c",
-    color: "white",
-    borderColor: "transparent",
-  },
-  inputFocused: {
-    borderColor: Colors.dark.primary,
-    shadowColor: Colors.dark.primary,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.8,
-    shadowRadius: 10,
-    elevation: 5,
-  },
-});
+const createStyles = (deviceType: string, spacing: number, scale: number) => {
+  const isTV = deviceType === "tv";
+  const minInputHeight = isTV ? Math.round(60 * scale) : deviceType === "tablet" ? 48 : 44;
+  const titleFontSize = Math.round(16 * scale);
+  const subtitleFontSize = Math.round(12 * scale);
+  const inputFontSize = Math.round(16 * scale);
+
+  return StyleSheet.create({
+    titleContainer: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      alignItems: "center",
+      gap: spacing * 0.5,
+      marginBottom: spacing * 0.5,
+    },
+    sectionTitle: {
+      fontSize: titleFontSize,
+      lineHeight: Math.round(titleFontSize * 1.3),
+      fontWeight: "bold",
+      marginRight: spacing * 0.5,
+    },
+    subtitle: {
+      fontSize: subtitleFontSize,
+      lineHeight: Math.round(subtitleFontSize * 1.35),
+      color: "#888",
+      fontStyle: "italic",
+      flexShrink: 1,
+    },
+    inputContainer: {
+      marginBottom: spacing * 0.75,
+    },
+    label: {
+      fontSize: titleFontSize,
+      marginBottom: spacing * 0.5,
+      color: "#ccc",
+    },
+    input: {
+      minHeight: minInputHeight,
+      borderWidth: 2,
+      borderRadius: Math.round(8 * scale),
+      paddingHorizontal: spacing,
+      paddingVertical: spacing * 0.5,
+      fontSize: inputFontSize,
+      backgroundColor: "#3a3a3c",
+      color: "white",
+      borderColor: "transparent",
+    },
+    inputFocused: {
+      borderColor: Colors.dark.primary,
+      ...(isTV
+        ? {}
+        : {
+            shadowColor: Colors.dark.primary,
+            shadowOffset: { width: 0, height: 0 },
+            shadowOpacity: 0.8,
+            shadowRadius: 10,
+            elevation: 5,
+          }),
+    },
+  });
+};

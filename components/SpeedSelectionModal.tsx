@@ -1,6 +1,7 @@
 import React from "react";
-import { View, Text, StyleSheet, Modal, FlatList } from "react-native";
+import { View, StyleSheet, Modal, FlatList } from "react-native";
 import { StyledButton } from "./StyledButton";
+import { ThemedText } from "./ThemedText";
 import usePlayerStore from "@/stores/playerStore";
 import { useResponsiveLayout } from "@/hooks/useResponsiveLayout";
 import { useScale } from "@/hooks/useScale";
@@ -22,9 +23,16 @@ const SPEED_OPTIONS: SpeedOption[] = [
 
 export const SpeedSelectionModal: React.FC = () => {
   const { showSpeedModal, setShowSpeedModal, playbackRate, setPlaybackRate } = usePlayerStore();
-  const { deviceType } = useResponsiveLayout();
+  const { deviceType, screenWidth, spacing } = useResponsiveLayout();
   const scale = useScale();
-  const uiScale = deviceType === "tv" ? Math.min(Math.max(1, scale * 0.78), 1.5) : 1;
+  const modalWidth =
+    deviceType === "mobile"
+      ? Math.min(Math.round(screenWidth * 0.85), 380)
+      : deviceType === "tablet"
+      ? Math.min(Math.round(screenWidth * 0.55), 480)
+      : Math.min(Math.round(screenWidth * 0.45), Math.round(500 * scale));
+  const numColumns = deviceType === "mobile" ? 2 : 3;
+  const titleFontSize = Math.round((deviceType === "mobile" ? 18 : 22) * scale);
 
   const onSelectSpeed = (rate: number) => {
     setPlaybackRate(rate);
@@ -38,24 +46,36 @@ export const SpeedSelectionModal: React.FC = () => {
   return (
     <Modal visible={showSpeedModal} transparent={true} animationType="slide" onRequestClose={onClose}>
       <View style={styles.modalContainer}>
-        <View style={[styles.modalContent, { width: Math.round(500 * uiScale), padding: Math.round(24 * uiScale) }]}>
-          <Text style={[styles.modalTitle, { fontSize: Math.round(22 * uiScale), marginBottom: Math.round(16 * uiScale) }]}>
+        <View style={[styles.modalContent, { width: modalWidth, padding: spacing * 1.5 }]}>
+          <ThemedText
+            style={[
+              styles.modalTitle,
+              {
+                fontSize: titleFontSize,
+                lineHeight: Math.round(titleFontSize * 1.3),
+                marginBottom: spacing,
+              },
+            ]}
+          >
             播放速度
-          </Text>
+          </ThemedText>
           <FlatList
+            key={`speed-grid-${numColumns}`}
             data={SPEED_OPTIONS}
-            numColumns={3}
-            contentContainerStyle={styles.speedList}
+            numColumns={numColumns}
+            contentContainerStyle={[styles.speedList, { padding: spacing / 2 }]}
             keyExtractor={(item) => `speed-${item.rate}`}
             renderItem={({ item }) => (
-              <StyledButton
-                text={item.label}
-                onPress={() => onSelectSpeed(item.rate)}
-                isSelected={playbackRate === item.rate}
-                hasTVPreferredFocus={playbackRate === item.rate}
-                style={[styles.speedItem, { paddingVertical: Math.round(10 * uiScale), margin: Math.round(6 * uiScale) }]}
-                textStyle={[styles.speedItemText, { fontSize: Math.round(18 * uiScale) }]}
-              />
+              <View style={{ width: `${100 / numColumns}%`, padding: spacing / 2 }}>
+                <StyledButton
+                  text={item.label}
+                  onPress={() => onSelectSpeed(item.rate)}
+                  isSelected={playbackRate === item.rate}
+                  hasTVPreferredFocus={playbackRate === item.rate}
+                  style={styles.speedItem}
+                  textStyle={{ fontSize: Math.round(16 * scale), lineHeight: Math.round(22 * scale) }}
+                />
+              </View>
             )}
           />
         </View>
@@ -72,29 +92,18 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
   },
   modalContent: {
-    width: 500,
     height: "100%",
     backgroundColor: "rgba(0, 0, 0, 0.85)",
-    padding: 20,
   },
   modalTitle: {
     color: "white",
-    marginBottom: 12,
     textAlign: "center",
-    fontSize: 18,
     fontWeight: "bold",
   },
   speedList: {
     justifyContent: "flex-start",
   },
   speedItem: {
-    paddingVertical: 10,
-    margin: 4,
-    marginLeft: 10,
-    marginRight: 8,
-    width: "30%",
-  },
-  speedItemText: {
-    fontSize: 16,
+    width: "100%",
   },
 });

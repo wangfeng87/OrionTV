@@ -40,9 +40,11 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({ showControls, se
 
   const { detail } = useDetailStore();
   const resources = useSources();
-  const { deviceType } = useResponsiveLayout();
+  const { deviceType, spacing } = useResponsiveLayout();
   const scale = useScale();
-  const uiScale = deviceType === "tv" ? Math.min(Math.max(1, scale * 0.78), 1.5) : 1;
+  const uiScale = deviceType === "tv" ? scale : 1;
+  const minProgressTouchHeight = deviceType === "tv" ? Math.round(60 * scale) : deviceType === "tablet" ? 48 : 44;
+  const titleFontSize = Math.round(18 * uiScale);
   const iconSize = Math.round(24 * uiScale);
 
   const videoTitle = detail?.title || "";
@@ -75,9 +77,21 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({ showControls, se
   const displayedProgress = Math.max(0, Math.min(1, isSeeking ? seekPosition : progressPosition));
 
   return (
-    <View style={styles.controlsOverlay}>
+    <View style={[styles.controlsOverlay, { padding: spacing * 1.25 }]}>
       <View style={styles.topControls}>
-        <Text style={[styles.controlTitle, { fontSize: Math.round(18 * uiScale), paddingTop: Math.round(8 * uiScale) }]}>
+        <Text
+          style={[
+            styles.controlTitle,
+            {
+              fontSize: titleFontSize,
+              lineHeight: Math.round(titleFontSize * 1.3),
+              paddingTop: spacing * 0.5,
+              marginHorizontal: spacing * 0.75,
+            },
+          ]}
+          numberOfLines={1}
+          ellipsizeMode="tail"
+        >
           {videoTitle} {currentEpisodeTitle ? `- ${currentEpisodeTitle}` : ""}{" "}
           {currentSourceName ? `(${currentSourceName})` : ""}
         </Text>
@@ -85,12 +99,22 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({ showControls, se
 
       <View style={styles.bottomControlsContainer}>
         <Pressable
-          style={[styles.progressBarContainer, isProgressBarFocused && styles.progressBarContainerFocused]}
+          style={[
+            styles.progressBarContainer,
+            { minHeight: minProgressTouchHeight, marginTop: spacing * 0.5 },
+            isProgressBarFocused && styles.progressBarContainerFocused,
+          ]}
           onFocus={() => setIsProgressBarFocused(true)}
           onBlur={() => setIsProgressBarFocused(false)}
           onPress={togglePlayPause}
         >
-          <View style={[styles.progressBarTrack, isProgressBarFocused && styles.progressBarTrackFocused]}>
+          <View
+            style={[
+              styles.progressBarTrack,
+              { height: Math.round(8 * uiScale), borderRadius: Math.round(4 * uiScale) },
+              isProgressBarFocused && { height: Math.round(12 * uiScale), borderRadius: Math.round(6 * uiScale) },
+            ]}
+          >
             <View style={styles.progressBarBackground} />
             <View
               style={[
@@ -104,14 +128,14 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({ showControls, se
           </View>
         </Pressable>
 
-        <ThemedText style={{ color: "white", marginTop: 5 }}>
+        <ThemedText style={{ color: "white", marginTop: spacing * 0.4 }}>
           {status?.isLoaded
             ? `${formatTime(displayedPositionMillis)} / ${formatTime(status.durationMillis || 0)}`
             : "00:00 / 00:00"}
           {isProgressBarFocused ? "  (左右键快进/快退)" : ""}
         </ThemedText>
 
-        <TVFocusGuideView autoFocus trapFocusDown style={[styles.bottomControls, { gap: Math.round(12 * uiScale) }]}>
+        <TVFocusGuideView autoFocus trapFocusDown style={[styles.bottomControls, { gap: Math.round(12 * uiScale), marginTop: spacing }]}>
           <MediaButton onPress={setIntroEndTime} timeLabel={introEndTime ? formatTime(introEndTime) : undefined}>
             <ArrowDownToDot color="white" size={iconSize} />
           </MediaButton>

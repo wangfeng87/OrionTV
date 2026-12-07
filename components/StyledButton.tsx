@@ -11,19 +11,22 @@ interface StyledButtonProps extends PressableProps {
   text?: string;
   variant?: "default" | "primary" | "ghost";
   isSelected?: boolean;
+  iconOnly?: boolean;
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
 }
 
 export const StyledButton = forwardRef<View, StyledButtonProps>(
-  ({ children, text, variant = "default", isSelected = false, style, textStyle, ...rest }, ref) => {
+  ({ children, text, variant = "default", isSelected = false, iconOnly = false, style, textStyle, ...rest }, ref) => {
     const colorScheme = "dark";
     const colors = Colors[colorScheme];
     const [isFocused, setIsFocused] = React.useState(false);
     const animationStyle = useButtonAnimation(isFocused);
     const deviceType = useResponsiveLayout().deviceType;
     const scale = useScale();
-    const tvButtonScale = deviceType === "tv" ? Math.min(Math.max(1, scale * 0.72), 1.45) : 1;
+    const isTV = deviceType === "tv";
+    const minHeight = isTV ? Math.round(60 * scale) : deviceType === "tablet" ? 48 : 44;
+    const baseFontSize = Math.round(16 * scale);
 
     const variantStyles = {
       default: StyleSheet.create({
@@ -79,9 +82,10 @@ export const StyledButton = forwardRef<View, StyledButtonProps>(
 
     const styles = StyleSheet.create({
       button: {
-        paddingHorizontal: Math.round(16 * tvButtonScale),
-        paddingVertical: Math.round(10 * tvButtonScale),
-        borderRadius: Math.round(8 * tvButtonScale),
+        minHeight,
+        ...(iconOnly ? { minWidth: minHeight, paddingHorizontal: 0 } : { paddingHorizontal: Math.round(16 * scale) }),
+        paddingVertical: Math.round(10 * scale),
+        borderRadius: Math.round(8 * scale),
         borderWidth: 2,
         borderColor: "transparent",
         flexDirection: "row",
@@ -91,17 +95,22 @@ export const StyledButton = forwardRef<View, StyledButtonProps>(
       focusedButton: {
         backgroundColor: colors.link,
         borderColor: colors.background,
-        elevation: 5,
-        shadowColor: colors.link,
-        shadowOffset: { width: 0, height: 0 },
-        shadowOpacity: 1,
-        shadowRadius: 15,
+        ...(isTV
+          ? {}
+          : {
+              elevation: 5,
+              shadowColor: colors.link,
+              shadowOffset: { width: 0, height: 0 },
+              shadowOpacity: 1,
+              shadowRadius: 15,
+            }),
       },
       selectedButton: {
         backgroundColor: colors.tint,
       },
       text: {
-        fontSize: Math.round(16 * tvButtonScale),
+        fontSize: baseFontSize,
+        lineHeight: Math.round(baseFontSize * 1.25),
         fontWeight: "500",
         color: colors.text,
       },

@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, StyleSheet, ViewStyle, TouchableOpacity } from 'react-native';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
+import { useScale } from '@/hooks/useScale';
+import { Colors } from '@/constants/Colors';
 
 interface ResponsiveCardProps {
   children: React.ReactNode;
@@ -20,12 +22,16 @@ const ResponsiveCard: React.FC<ResponsiveCardProps> = ({
   disabled = false,
 }) => {
   const { deviceType, spacing } = useResponsiveLayout();
-  const dynamicStyles = createResponsiveStyles(deviceType, spacing);
+  const scale = useScale();
+  const [isFocused, setIsFocused] = useState(false);
+  const dynamicStyles = createResponsiveStyles(deviceType, spacing, scale);
 
   const cardStyle = [
     dynamicStyles.baseCard,
     dynamicStyles[variant],
     dynamicStyles[padding],
+    onPress && !disabled && dynamicStyles.interactive,
+    isFocused && dynamicStyles.focused,
     disabled && dynamicStyles.disabled,
     style,
   ];
@@ -35,6 +41,8 @@ const ResponsiveCard: React.FC<ResponsiveCardProps> = ({
       <TouchableOpacity
         style={cardStyle}
         onPress={onPress}
+        onFocus={() => setIsFocused(true)}
+        onBlur={() => setIsFocused(false)}
         activeOpacity={0.8}
       >
         {children}
@@ -45,32 +53,47 @@ const ResponsiveCard: React.FC<ResponsiveCardProps> = ({
   return <View style={cardStyle}>{children}</View>;
 };
 
-const createResponsiveStyles = (deviceType: string, spacing: number) => {
+const createResponsiveStyles = (deviceType: string, spacing: number, scale: number) => {
   const isMobile = deviceType === 'mobile';
   const isTablet = deviceType === 'tablet';
+  const isTV = deviceType === 'tv';
+  const minTouchTarget = isTV ? Math.round(60 * scale) : isTablet ? 48 : 44;
 
   return StyleSheet.create({
     baseCard: {
       backgroundColor: '#1c1c1e',
-      borderRadius: isMobile ? 8 : isTablet ? 10 : 12,
+      borderRadius: Math.round((isMobile ? 8 : isTablet ? 10 : 12) * scale),
       marginBottom: spacing,
+    },
+    interactive: {
+      minHeight: minTouchTarget,
+    },
+    focused: {
+      borderWidth: 2,
+      borderColor: Colors.dark.link,
     },
 
     // Variants
     default: {
       backgroundColor: '#1c1c1e',
     },
-    elevated: {
-      backgroundColor: '#1c1c1e',
-      shadowColor: '#000',
-      shadowOffset: {
-        width: 0,
-        height: isMobile ? 2 : isTablet ? 4 : 6,
-      },
-      shadowOpacity: isMobile ? 0.1 : isTablet ? 0.15 : 0.2,
-      shadowRadius: isMobile ? 4 : isTablet ? 6 : 8,
-      elevation: isMobile ? 3 : isTablet ? 5 : 8,
-    },
+    elevated: isTV
+      ? {
+          backgroundColor: '#252528',
+          borderWidth: 1,
+          borderColor: '#3a3a3d',
+        }
+      : {
+          backgroundColor: '#1c1c1e',
+          shadowColor: '#000',
+          shadowOffset: {
+            width: 0,
+            height: isMobile ? 2 : 4,
+          },
+          shadowOpacity: isMobile ? 0.1 : 0.15,
+          shadowRadius: isMobile ? 4 : 6,
+          elevation: isMobile ? 3 : 5,
+        },
     outlined: {
       backgroundColor: 'transparent',
       borderWidth: 1,

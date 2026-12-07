@@ -1,12 +1,17 @@
 import React, { useEffect, useRef } from "react";
 import { View, StyleSheet, Animated, Easing } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import { useResponsiveLayout } from "@/hooks/useResponsiveLayout";
+import { useScale } from "@/hooks/useScale";
 
 interface VideoLoadingAnimationProps {
   showProgressBar?: boolean;
 }
 
 const VideoLoadingAnimation: React.FC<VideoLoadingAnimationProps> = ({ showProgressBar = true }) => {
+  const { screenWidth, spacing } = useResponsiveLayout();
+  const scale = useScale();
+  const styles = createStyles(screenWidth, spacing, scale);
   const floatAnim = useRef(new Animated.Value(0)).current;
   const pulseAnim = useRef(new Animated.Value(0)).current;
   const bounceAnims = [
@@ -224,111 +229,107 @@ const VideoLoadingAnimation: React.FC<VideoLoadingAnimationProps> = ({ showProgr
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-  },
-  loadingContainer: {
-    alignItems: "center",
-    zIndex: 10,
-  },
-  videoIcon: {
-    width: 100,
-    height: 100,
-    marginBottom: 30,
-  },
-  videoFrame: {
-    width: "100%",
-    height: "100%",
-    backgroundColor: "rgba(255, 255, 255, 0.05)",
-    borderWidth: 3,
-    borderColor: "rgba(255, 255, 255, 0.2)",
-    borderRadius: 12,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  playButton: {
-    width: 0,
-    height: 0,
-    borderStyle: "solid",
-    borderLeftWidth: 25,
-    borderLeftColor: "rgba(255, 255, 255, 0.9)",
-    borderTopWidth: 15,
-    borderTopColor: "transparent",
-    borderBottomWidth: 15,
-    borderBottomColor: "transparent",
-  },
-  loadingDots: {
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 8,
-    marginBottom: 20,
-  },
-  dot: {
-    width: 12,
-    height: 12,
-    backgroundColor: "rgba(255, 255, 255, 0.9)",
-    borderRadius: 6,
-  },
-  progressBar: {
-    width: 300,
-    height: 6,
-    backgroundColor: "rgba(255, 255, 255, 0.1)",
-    borderRadius: 3,
-    marginVertical: 20,
-    overflow: "hidden",
-  },
-  progressFill: {
-    height: "100%",
-    borderRadius: 3,
-  },
-  loadingText: {
-    color: "rgba(255, 255, 255, 0.9)",
-    fontSize: 18,
-    fontWeight: "300",
-    letterSpacing: 2,
-    marginTop: 10,
-  },
-  bgShapes: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    width: "100%",
-    height: "100%",
-    zIndex: 1,
-  },
-  shape: {
-    position: "absolute",
-    backgroundColor: "rgba(255, 255, 255, 0.05)",
-    borderRadius: 50,
-  },
-  shape1: {
-    width: 80,
-    height: 80,
-    top: "20%",
-    left: "10%",
-  },
-  shape2: {
-    width: 60,
-    height: 60,
-    top: "60%",
-    right: "15%",
-  },
-  shape3: {
-    width: 100,
-    height: 100,
-    bottom: "20%",
-    left: "20%",
-  },
-  shape4: {
-    width: 40,
-    height: 40,
-    top: "30%",
-    right: "30%",
-  },
-});
+const createStyles = (screenWidth: number, spacing: number, scale: number) => {
+  const iconSize = Math.round(100 * scale);
+  const progressBarWidth = Math.min(Math.round(screenWidth * 0.75), Math.round(300 * scale));
+  const progressBarHeight = Math.max(5, Math.round(6 * scale));
+  const loadingFontSize = Math.round(18 * scale);
+
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+      overflow: "hidden",
+    },
+    loadingContainer: {
+      alignItems: "center",
+      zIndex: 10,
+    },
+    videoIcon: {
+      width: iconSize,
+      height: iconSize,
+      marginBottom: spacing * 1.5,
+    },
+    videoFrame: {
+      width: "100%",
+      height: "100%",
+      backgroundColor: "rgba(255, 255, 255, 0.05)",
+      borderWidth: Math.max(2, Math.round(3 * scale)),
+      borderColor: "rgba(255, 255, 255, 0.2)",
+      borderRadius: Math.round(12 * scale),
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    playButton: {
+      width: 0,
+      height: 0,
+      borderStyle: "solid",
+      borderLeftWidth: Math.round(25 * scale),
+      borderLeftColor: "rgba(255, 255, 255, 0.9)",
+      borderTopWidth: Math.round(15 * scale),
+      borderTopColor: "transparent",
+      borderBottomWidth: Math.round(15 * scale),
+      borderBottomColor: "transparent",
+    },
+    progressBar: {
+      width: progressBarWidth,
+      height: progressBarHeight,
+      backgroundColor: "rgba(255, 255, 255, 0.1)",
+      borderRadius: progressBarHeight / 2,
+      marginVertical: spacing,
+      overflow: "hidden",
+    },
+    progressFill: {
+      height: "100%",
+      borderRadius: progressBarHeight / 2,
+    },
+    loadingText: {
+      color: "rgba(255, 255, 255, 0.9)",
+      fontSize: loadingFontSize,
+      lineHeight: Math.round(loadingFontSize * 1.35),
+      fontWeight: "300",
+      letterSpacing: 2,
+      marginTop: spacing * 0.5,
+    },
+    bgShapes: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      width: "100%",
+      height: "100%",
+      zIndex: 1,
+    },
+    shape: {
+      position: "absolute",
+      backgroundColor: "rgba(255, 255, 255, 0.05)",
+      borderRadius: Math.round(50 * scale),
+    },
+    shape1: {
+      width: Math.round(80 * scale),
+      height: Math.round(80 * scale),
+      top: "20%",
+      left: "10%",
+    },
+    shape2: {
+      width: Math.round(60 * scale),
+      height: Math.round(60 * scale),
+      top: "60%",
+      right: "15%",
+    },
+    shape3: {
+      width: Math.round(100 * scale),
+      height: Math.round(100 * scale),
+      bottom: "20%",
+      left: "20%",
+    },
+    shape4: {
+      width: Math.round(40 * scale),
+      height: Math.round(40 * scale),
+      top: "30%",
+      right: "30%",
+    },
+  });
+};
 
 export default VideoLoadingAnimation;

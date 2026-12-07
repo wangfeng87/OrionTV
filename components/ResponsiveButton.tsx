@@ -1,8 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { TouchableOpacity, StyleSheet, ViewStyle, TextStyle } from 'react-native';
 import { ThemedText } from '@/components/ThemedText';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
-import { DeviceUtils } from '@/utils/DeviceUtils';
+import { useScale } from '@/hooks/useScale';
 import { Colors } from '@/constants/Colors';
 
 interface ResponsiveButtonProps {
@@ -29,13 +29,16 @@ const ResponsiveButton: React.FC<ResponsiveButtonProps> = ({
   textStyle,
 }) => {
   const { deviceType, spacing } = useResponsiveLayout();
-  const dynamicStyles = createResponsiveStyles(deviceType, spacing);
+  const scale = useScale();
+  const [isFocused, setIsFocused] = useState(false);
+  const dynamicStyles = createResponsiveStyles(deviceType, spacing, scale);
 
   const buttonStyle = [
     dynamicStyles.baseButton,
     dynamicStyles[variant],
     dynamicStyles[size],
     fullWidth && dynamicStyles.fullWidth,
+    isFocused && dynamicStyles.focused,
     disabled && dynamicStyles.disabled,
     style,
   ];
@@ -52,29 +55,43 @@ const ResponsiveButton: React.FC<ResponsiveButtonProps> = ({
     <TouchableOpacity
       style={buttonStyle}
       onPress={onPress}
+      onFocus={() => setIsFocused(true)}
+      onBlur={() => setIsFocused(false)}
       disabled={disabled}
       activeOpacity={0.7}
     >
       {icon && <>{icon}</>}
-      <ThemedText style={textStyleCombined}>{title}</ThemedText>
+      <ThemedText style={textStyleCombined} numberOfLines={1} ellipsizeMode="tail">
+        {title}
+      </ThemedText>
     </TouchableOpacity>
   );
 };
 
-const createResponsiveStyles = (deviceType: string, spacing: number) => {
+const createResponsiveStyles = (deviceType: string, spacing: number, scale: number) => {
   const isMobile = deviceType === 'mobile';
   const isTablet = deviceType === 'tablet';
-  const minTouchTarget = DeviceUtils.getMinTouchTargetSize();
+  const isTV = deviceType === 'tv';
+  const minTouchTarget = isTV ? Math.round(60 * scale) : isTablet ? 48 : 44;
+
+  const smallFontSize = Math.round((isMobile ? 14 : isTablet ? 15 : 16) * scale);
+  const mediumFontSize = Math.round((isMobile ? 16 : isTablet ? 17 : 18) * scale);
+  const largeFontSize = Math.round((isMobile ? 18 : isTablet ? 19 : 20) * scale);
 
   return StyleSheet.create({
     baseButton: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      borderRadius: isMobile ? 8 : isTablet ? 10 : 12,
+      gap: spacing * 0.5,
+      borderRadius: Math.round((isMobile ? 8 : isTablet ? 10 : 12) * scale),
       paddingHorizontal: spacing,
       paddingVertical: spacing * 0.75,
-      minHeight: isMobile ? minTouchTarget : isTablet ? 48 : 44,
+      minHeight: minTouchTarget,
+    },
+    focused: {
+      borderWidth: 2,
+      borderColor: Colors.dark.link,
     },
     
     // Variants
@@ -96,17 +113,17 @@ const createResponsiveStyles = (deviceType: string, spacing: number) => {
     small: {
       paddingHorizontal: spacing * 0.75,
       paddingVertical: spacing * 0.5,
-      minHeight: isMobile ? minTouchTarget * 0.8 : 36,
+      minHeight: minTouchTarget,
     },
     medium: {
       paddingHorizontal: spacing,
       paddingVertical: spacing * 0.75,
-      minHeight: isMobile ? minTouchTarget : isTablet ? 48 : 44,
+      minHeight: minTouchTarget,
     },
     large: {
       paddingHorizontal: spacing * 1.5,
       paddingVertical: spacing,
-      minHeight: isMobile ? minTouchTarget * 1.2 : isTablet ? 56 : 52,
+      minHeight: Math.round(minTouchTarget * 1.15),
     },
 
     fullWidth: {
@@ -121,6 +138,7 @@ const createResponsiveStyles = (deviceType: string, spacing: number) => {
     baseText: {
       textAlign: 'center',
       fontWeight: '600',
+      flexShrink: 1,
     },
     primaryText: {
       color: 'white',
@@ -131,16 +149,19 @@ const createResponsiveStyles = (deviceType: string, spacing: number) => {
     ghostText: {
       color: '#ccc',
     },
-    
+
     // Text sizes
     smallText: {
-      fontSize: isMobile ? 14 : 12,
+      fontSize: smallFontSize,
+      lineHeight: Math.round(smallFontSize * 1.25),
     },
     mediumText: {
-      fontSize: isMobile ? 16 : isTablet ? 16 : 14,
+      fontSize: mediumFontSize,
+      lineHeight: Math.round(mediumFontSize * 1.25),
     },
     largeText: {
-      fontSize: isMobile ? 18 : isTablet ? 18 : 16,
+      fontSize: largeFontSize,
+      lineHeight: Math.round(largeFontSize * 1.25),
     },
 
     disabledText: {

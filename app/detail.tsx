@@ -22,7 +22,7 @@ export default function DetailScreen() {
   const commonStyles = getCommonResponsiveStyles(responsiveConfig);
   const { deviceType, spacing } = responsiveConfig;
   const scale = useScale();
-  const tvScale = deviceType === "tv" ? Math.min(Math.max(1, scale * 0.78), 1.5) : 1;
+  const tvScale = scale;
 
   const {
     detail,
@@ -121,7 +121,7 @@ export default function DetailScreen() {
                 <ThemedText style={dynamicStyles.title} numberOfLines={2}>
                   {detail.title}
                 </ThemedText>
-                <StyledButton onPress={toggleFavorite} variant="ghost" style={dynamicStyles.favoriteButton}>
+                <StyledButton iconOnly onPress={toggleFavorite} variant="ghost" style={dynamicStyles.favoriteButton}>
                   <FontAwesome
                     name={isFavorited ? "heart" : "heart-o"}
                     size={20}
@@ -157,7 +157,9 @@ export default function DetailScreen() {
                     isSelected={isSelected}
                     style={dynamicStyles.sourceButton}
                   >
-                    <ThemedText style={dynamicStyles.sourceButtonText}>{item.source_name}</ThemedText>
+                    <ThemedText style={dynamicStyles.sourceButtonText} numberOfLines={1} ellipsizeMode="tail">
+                      {item.source_name}
+                    </ThemedText>
                     {item.episodes.length > 1 && (
                       <View style={[dynamicStyles.badge, isSelected && dynamicStyles.selectedBadge]}>
                         <Text style={dynamicStyles.badgeText}>
@@ -204,7 +206,7 @@ export default function DetailScreen() {
                 <ThemedText style={dynamicStyles.title} numberOfLines={1} ellipsizeMode="tail">
                   {detail.title}
                 </ThemedText>
-                <StyledButton onPress={toggleFavorite} variant="ghost" style={dynamicStyles.favoriteButton}>
+                <StyledButton iconOnly onPress={toggleFavorite} variant="ghost" style={dynamicStyles.favoriteButton}>
                   <FontAwesome
                     name={isFavorited ? "heart" : "heart-o"}
                     size={deviceType === "tv" ? Math.round(24 * tvScale) : 24}
@@ -217,7 +219,7 @@ export default function DetailScreen() {
                 <ThemedText style={dynamicStyles.metaText}>{detail.type_name}</ThemedText>
               </View>
 
-              <ScrollView style={dynamicStyles.descriptionScrollView}>
+              <ScrollView style={dynamicStyles.descriptionScrollView} nestedScrollEnabled>
                 <ThemedText style={dynamicStyles.description}>{detail.desc}</ThemedText>
               </ScrollView>
             </View>
@@ -240,7 +242,9 @@ export default function DetailScreen() {
                       isSelected={isSelected}
                       style={dynamicStyles.sourceButton}
                     >
-                      <ThemedText style={dynamicStyles.sourceButtonText}>{item.source_name}</ThemedText>
+                      <ThemedText style={dynamicStyles.sourceButtonText} numberOfLines={1} ellipsizeMode="tail">
+                        {item.source_name}
+                      </ThemedText>
                       {item.episodes.length > 1 && (
                         <View style={[dynamicStyles.badge, isSelected && dynamicStyles.selectedBadge]}>
                           <Text style={dynamicStyles.badgeText}>
@@ -260,7 +264,7 @@ export default function DetailScreen() {
             </View>
             <View style={dynamicStyles.episodesContainer}>
               <ThemedText style={dynamicStyles.episodesTitle}>播放列表</ThemedText>
-              <ScrollView contentContainerStyle={dynamicStyles.episodeList}>
+              <View style={dynamicStyles.episodeList}>
                 {detail.episodes.map((episode, index) => (
                   <StyledButton
                     key={index}
@@ -270,7 +274,7 @@ export default function DetailScreen() {
                     textStyle={dynamicStyles.episodeButtonText}
                   />
                 ))}
-              </ScrollView>
+              </View>
             </View>
           </View>
         </ScrollView>
@@ -317,7 +321,8 @@ const createResponsiveStyles = (deviceType: string, spacing: number, tvScale: nu
     },
     mobilePoster: {
       width: '100%',
-      height: 280,
+      aspectRatio: 2 / 3,
+      resizeMode: 'cover',
       borderRadius: 8,
       alignSelf: 'center',
       marginBottom: spacing,
@@ -357,9 +362,9 @@ const createResponsiveStyles = (deviceType: string, spacing: number, tvScale: nu
       marginBottom: isTV ? Math.round(spacing * 0.45) : spacing / 2,
     },
     title: {
-      paddingTop: isTV ? 0 : 16,
+      paddingTop: isTV ? 0 : spacing,
       fontSize: isMobile ? 20 : isTablet ? 24 : tv(28),
-      ...(isTV ? { lineHeight: tv(36) } : {}),
+      lineHeight: isMobile ? 26 : isTablet ? 32 : tv(36),
       fontWeight: "bold",
       flexShrink: 1,
       color: 'white',
@@ -410,12 +415,13 @@ const createResponsiveStyles = (deviceType: string, spacing: number, tvScale: nu
     },
     sourceButton: {
       margin: isMobile ? 4 : tv(8),
-      minHeight: isMobile ? 36 : tv(44),
+      minHeight: isMobile ? 44 : isTablet ? 48 : tv(60),
     },
     sourceButtonText: {
       color: "white",
       fontSize: isMobile ? 14 : tv(16),
-      ...(isTV ? { lineHeight: tv(22) } : {}),
+      lineHeight: isMobile ? 18 : tv(22),
+      flexShrink: 1,
     },
     badge: {
       backgroundColor: "#666",
@@ -453,12 +459,12 @@ const createResponsiveStyles = (deviceType: string, spacing: number, tvScale: nu
     },
     episodeButton: {
       margin: isMobile ? 3 : tv(6),
-      minHeight: isMobile ? 32 : tv(42),
+      minHeight: isMobile ? 44 : isTablet ? 48 : tv(60),
     },
     episodeButtonText: {
       color: "white",
       fontSize: isMobile ? 12 : tv(15),
-      ...(isTV ? { lineHeight: tv(20) } : {}),
+      lineHeight: isMobile ? 16 : tv(20),
     },
   });
 };

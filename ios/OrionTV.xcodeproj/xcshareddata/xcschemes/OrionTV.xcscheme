@@ -32,9 +32,9 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "A1B2C3D4E5F6000200000006"
-               BuildableName = "OrionTVUITests.xctest"
-               BlueprintName = "OrionTVUITests"
+               BlueprintIdentifier = "00E356ED1AD99517003FC87E"
+               BuildableName = "OrionTVTests.xctest"
+               BlueprintName = "OrionTVTests"
                ReferencedContainer = "container:OrionTV.xcodeproj">
             </BuildableReference>
          </TestableReference>

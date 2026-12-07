@@ -1,5 +1,17 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Modal, View, TextInput, StyleSheet, ActivityIndicator, Alert, Keyboard, InteractionManager } from "react-native";
+import {
+  Modal,
+  View,
+  TextInput,
+  StyleSheet,
+  ActivityIndicator,
+  Alert,
+  Keyboard,
+  InteractionManager,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
+} from "react-native";
 import { usePathname } from "expo-router";
 import Toast from "react-native-toast-message";
 import useAuthStore from "@/stores/authStore";
@@ -10,6 +22,8 @@ import { LoginCredentialsManager } from "@/services/storage";
 import { ThemedView } from "./ThemedView";
 import { ThemedText } from "./ThemedText";
 import { StyledButton } from "./StyledButton";
+import { useResponsiveLayout } from "@/hooks/useResponsiveLayout";
+import { useScale } from "@/hooks/useScale";
 
 const LoginModal = () => {
   const { isLoginModalVisible, hideLoginModal, checkLoginStatus } = useAuthStore();
@@ -22,6 +36,9 @@ const LoginModal = () => {
   const passwordInputRef = useRef<TextInput>(null);
   const pathname = usePathname();
   const isSettingsPage = pathname.includes("settings");
+  const { deviceType, screenWidth, spacing } = useResponsiveLayout();
+  const scale = useScale();
+  const styles = createStyles(deviceType, screenWidth, spacing, scale);
 
   const [isModalReady, setIsModalReady] = useState(false);
 
@@ -144,90 +161,112 @@ const LoginModal = () => {
       animationType="fade"
       onRequestClose={hideLoginModal}
     >
-      <View style={styles.overlay}>
-        <ThemedView style={styles.container}>
-          <ThemedText style={styles.title}>需要登录</ThemedText>
-          <ThemedText style={styles.subtitle}>服务器需要验证您的身份</ThemedText>
-          {serverConfig?.StorageType !== "localstorage" && (
+      <KeyboardAvoidingView
+        style={styles.overlay}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <ThemedView style={styles.container}>
+            <ThemedText style={styles.title}>需要登录</ThemedText>
+            <ThemedText style={styles.subtitle}>服务器需要验证您的身份</ThemedText>
+            {serverConfig?.StorageType !== "localstorage" && (
+              <TextInput
+                ref={usernameInputRef}
+                style={styles.input}
+                placeholder="请输入用户名"
+                placeholderTextColor="#888"
+                value={username}
+                onChangeText={setUsername}
+                returnKeyType="next"
+                onSubmitEditing={handleUsernameSubmit}
+                blurOnSubmit={false}
+              />
+            )}
             <TextInput
-              ref={usernameInputRef}
+              ref={passwordInputRef}
               style={styles.input}
-              placeholder="请输入用户名"
+              placeholder="请输入密码"
               placeholderTextColor="#888"
-              value={username}
-              onChangeText={setUsername}
-              returnKeyType="next"
-              onSubmitEditing={handleUsernameSubmit}
-              blurOnSubmit={false}
+              secureTextEntry
+              value={password}
+              onChangeText={setPassword}
+              returnKeyType="go"
+              onSubmitEditing={handleLogin}
             />
-          )}
-          <TextInput
-            ref={passwordInputRef}
-            style={styles.input}
-            placeholder="请输入密码"
-            placeholderTextColor="#888"
-            secureTextEntry
-            value={password}
-            onChangeText={setPassword}
-            returnKeyType="go"
-            onSubmitEditing={handleLogin}
-          />
-          <StyledButton
-            text={isLoading ? "" : "登录"}
-            onPress={handleLogin}
-            disabled={isLoading}
-            style={styles.button}
-            hasTVPreferredFocus={!serverConfig || serverConfig.StorageType === "localstorage"}
-          >
-            {isLoading && <ActivityIndicator color="#fff" />}
-          </StyledButton>
-        </ThemedView>
-      </View>
+            <StyledButton
+              text={isLoading ? "" : "登录"}
+              onPress={handleLogin}
+              disabled={isLoading}
+              style={styles.button}
+              hasTVPreferredFocus={!serverConfig || serverConfig.StorageType === "localstorage"}
+            >
+              {isLoading && <ActivityIndicator color="#fff" />}
+            </StyledButton>
+          </ThemedView>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </Modal>
   );
 };
 
-const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.6)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  container: {
-    width: "80%",
-    maxWidth: 400,
-    padding: 24,
-    borderRadius: 12,
-    alignItems: "center",
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: "bold",
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: "#ccc",
-    marginBottom: 20,
-    textAlign: "center",
-  },
-  input: {
-    width: "100%",
-    height: 50,
-    backgroundColor: "#333",
-    borderRadius: 8,
-    paddingHorizontal: 16,
-    color: "#fff",
-    fontSize: 16,
-    marginBottom: 20,
-    borderWidth: 1,
-    borderColor: "#555",
-  },
-  button: {
-    width: "100%",
-    height: 50,
-  },
-});
+const createStyles = (deviceType: string, screenWidth: number, spacing: number, scale: number) => {
+  const isTV = deviceType === "tv";
+  const minControlHeight = isTV ? Math.round(60 * scale) : deviceType === "tablet" ? 50 : 46;
+  const titleFontSize = Math.round(22 * scale);
+  const subtitleFontSize = Math.round(16 * scale);
+  const inputFontSize = Math.round(16 * scale);
+
+  return StyleSheet.create({
+    overlay: {
+      flex: 1,
+      backgroundColor: "rgba(0, 0, 0, 0.6)",
+    },
+    scrollContent: {
+      flexGrow: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      padding: spacing,
+    },
+    container: {
+      width: Math.min(Math.round(screenWidth * 0.88), Math.round(420 * scale)),
+      padding: spacing * 1.5,
+      borderRadius: Math.round(12 * scale),
+      alignItems: "center",
+    },
+    title: {
+      fontSize: titleFontSize,
+      lineHeight: Math.round(titleFontSize * 1.3),
+      fontWeight: "bold",
+      marginBottom: spacing * 0.5,
+    },
+    subtitle: {
+      fontSize: subtitleFontSize,
+      lineHeight: Math.round(subtitleFontSize * 1.35),
+      color: "#ccc",
+      marginBottom: spacing * 1.25,
+      textAlign: "center",
+    },
+    input: {
+      width: "100%",
+      minHeight: minControlHeight,
+      backgroundColor: "#333",
+      borderRadius: Math.round(8 * scale),
+      paddingHorizontal: spacing,
+      paddingVertical: spacing * 0.6,
+      color: "#fff",
+      fontSize: inputFontSize,
+      marginBottom: spacing * 1.25,
+      borderWidth: 1,
+      borderColor: "#555",
+    },
+    button: {
+      width: "100%",
+    },
+  });
+};
 
 export default LoginModal;

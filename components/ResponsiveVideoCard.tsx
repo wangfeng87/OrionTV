@@ -157,9 +157,7 @@ const ResponsiveVideoCard = forwardRef<View, VideoCardProps>(
     const cardHeight = responsiveConfig.cardHeight;
 
     const dynamicStyles = StyleSheet.create({
-      wrapper: {
-        marginHorizontal: responsiveConfig.spacing / 2,
-      },
+      wrapper: {},
       card: {
         width: cardWidth,
         height: cardHeight,
@@ -242,23 +240,24 @@ const ResponsiveVideoCard = forwardRef<View, VideoCardProps>(
               </View>
             )}
             {year && (
-              <View style={[styles.yearBadge, { 
-                top: responsiveConfig.spacing / 2,
-                right: responsiveConfig.spacing / 2 
+              <View style={[styles.yearBadge, {
+                bottom: isContinueWatching ? responsiveConfig.spacing / 2 + 4 : responsiveConfig.spacing / 2,
+                right: responsiveConfig.spacing / 2
               }]}>
-                <Text style={[styles.badgeText, { 
-                  fontSize: responsiveConfig.deviceType === 'mobile' ? 10 : 12 
+                <Text style={[styles.badgeText, {
+                  fontSize: responsiveConfig.deviceType === 'mobile' ? 10 : 12
                 }]}>{year}</Text>
               </View>
             )}
             {sourceName && (
-              <View style={[styles.sourceNameBadge, { 
+              <View style={[styles.sourceNameBadge, {
                 top: responsiveConfig.spacing / 2,
-                left: responsiveConfig.spacing / 2 
+                left: responsiveConfig.spacing / 2,
+                maxWidth: "48%",
               }]}>
-                <Text style={[styles.badgeText, { 
-                  fontSize: responsiveConfig.deviceType === 'mobile' ? 10 : 12 
-                }]}>{sourceName}</Text>
+                <Text style={[styles.badgeText, {
+                  fontSize: responsiveConfig.deviceType === 'mobile' ? 10 : 12
+                }]} numberOfLines={1} ellipsizeMode="tail">{sourceName}</Text>
               </View>
             )}
           </View>

@@ -4,7 +4,6 @@ import { useRouter, usePathname } from 'expo-router';
 import { Home, Search, Heart, Settings, Tv, Menu, X } from 'lucide-react-native';
 import { Colors } from '@/constants/Colors';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
-import { DeviceUtils } from '@/utils/DeviceUtils';
 import { ThemedText } from '@/components/ThemedText';
 
 interface SidebarItem {
@@ -36,7 +35,7 @@ const TabletSidebarNavigator: React.FC<TabletSidebarNavigatorProps> = ({
 }) => {
   const router = useRouter();
   const pathname = usePathname();
-  const { spacing, isPortrait } = useResponsiveLayout();
+  const { spacing, isPortrait, deviceType } = useResponsiveLayout();
   
   const [internalCollapsed, setInternalCollapsed] = useState(false);
   
@@ -70,8 +69,12 @@ const TabletSidebarNavigator: React.FC<TabletSidebarNavigatorProps> = ({
     return false;
   };
 
-  const sidebarWidth = collapsed ? 60 : 200;
-  const dynamicStyles = createStyles(spacing, sidebarWidth, isPortrait);
+  const iconSize = deviceType === 'tablet' ? 22 : 20;
+  const collapsedWidth = 60;
+  const expandedWidth = 200;
+  const sidebarWidth = collapsed ? collapsedWidth : expandedWidth;
+  const isFloatingDrawer = isPortrait && !collapsed;
+  const dynamicStyles = createStyles(spacing, sidebarWidth, isFloatingDrawer, collapsedWidth, deviceType);
 
   const renderSidebarItems = () => {
     const sections = ['main', 'user'];
@@ -98,15 +101,19 @@ const TabletSidebarNavigator: React.FC<TabletSidebarNavigatorProps> = ({
                 activeOpacity={0.7}
               >
                 <IconComponent
-                  size={20}
+                  size={iconSize}
                   color={isActive ? Colors.dark.primary : '#ccc'}
                   strokeWidth={isActive ? 2.5 : 2}
                 />
                 {!collapsed && (
-                  <Text style={[
-                    dynamicStyles.sidebarItemLabel,
-                    isActive && dynamicStyles.activeSidebarItemLabel
-                  ]}>
+                  <Text
+                    style={[
+                      dynamicStyles.sidebarItemLabel,
+                      isActive && dynamicStyles.activeSidebarItemLabel
+                    ]}
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
+                  >
                     {item.label}
                   </Text>
                 )}
@@ -120,6 +127,15 @@ const TabletSidebarNavigator: React.FC<TabletSidebarNavigatorProps> = ({
 
   return (
     <View style={dynamicStyles.container}>
+      {/* 竖屏展开态遮罩层，点击收起 */}
+      {isFloatingDrawer && (
+        <TouchableOpacity
+          style={dynamicStyles.backdrop}
+          activeOpacity={1}
+          onPress={handleToggleCollapse}
+        />
+      )}
+
       {/* 侧边栏 */}
       <View style={[dynamicStyles.sidebar, collapsed && dynamicStyles.collapsedSidebar]}>
         {/* 侧边栏头部 */}
@@ -130,9 +146,9 @@ const TabletSidebarNavigator: React.FC<TabletSidebarNavigatorProps> = ({
             activeOpacity={0.7}
           >
             {collapsed ? (
-              <Menu size={20} color="#ccc" />
+              <Menu size={iconSize} color="#ccc" />
             ) : (
-              <X size={20} color="#ccc" />
+              <X size={iconSize} color="#ccc" />
             )}
           </TouchableOpacity>
           {!collapsed && (
@@ -154,23 +170,48 @@ const TabletSidebarNavigator: React.FC<TabletSidebarNavigatorProps> = ({
   );
 };
 
-const createStyles = (spacing: number, sidebarWidth: number, isPortrait: boolean) => {
-  const minTouchTarget = DeviceUtils.getMinTouchTargetSize();
-  
+const createStyles = (
+  spacing: number,
+  sidebarWidth: number,
+  isFloatingDrawer: boolean,
+  collapsedWidth: number,
+  deviceType: string
+) => {
+  const minTouchTarget = deviceType === 'tv' ? 60 : deviceType === 'tablet' ? 48 : 44;
+
   return StyleSheet.create({
     container: {
       flex: 1,
       flexDirection: 'row',
+    },
+    backdrop: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      backgroundColor: 'rgba(0, 0, 0, 0.5)',
+      zIndex: 999,
     },
     sidebar: {
       width: sidebarWidth,
       backgroundColor: '#1c1c1e',
       borderRightWidth: 1,
       borderRightColor: '#333',
-      zIndex: isPortrait ? 1000 : 1, // 在竖屏时提高层级
+      ...(isFloatingDrawer
+        ? {
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            bottom: 0,
+            zIndex: 1000,
+          }
+        : {
+            zIndex: 1,
+          }),
     },
     collapsedSidebar: {
-      width: 60,
+      width: collapsedWidth,
     },
     sidebarHeader: {
       flexDirection: 'row',
@@ -222,9 +263,11 @@ const createStyles = (spacing: number, sidebarWidth: number, isPortrait: boolean
     },
     sidebarItemLabel: {
       fontSize: 14,
+      lineHeight: 20,
       color: '#ccc',
       marginLeft: spacing,
       fontWeight: '500',
+      flexShrink: 1,
     },
     activeSidebarItemLabel: {
       color: Colors.dark.primary,
@@ -233,6 +276,7 @@ const createStyles = (spacing: number, sidebarWidth: number, isPortrait: boolean
     content: {
       flex: 1,
       backgroundColor: '#000',
+      marginLeft: isFloatingDrawer ? collapsedWidth : 0,
     },
   });
 };

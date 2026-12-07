@@ -2,7 +2,7 @@ import React, { forwardRef } from 'react';
 import { TextInput, View, StyleSheet, ViewStyle, TextStyle } from 'react-native';
 import { ThemedText } from '@/components/ThemedText';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
-import { DeviceUtils } from '@/utils/DeviceUtils';
+import { useScale } from '@/hooks/useScale';
 
 interface ResponsiveTextInputProps {
   placeholder?: string;
@@ -42,7 +42,8 @@ const ResponsiveTextInput = forwardRef<TextInput, ResponsiveTextInputProps>(
     ref
   ) => {
     const { deviceType, spacing } = useResponsiveLayout();
-    const dynamicStyles = createResponsiveStyles(deviceType, spacing);
+    const scale = useScale();
+    const dynamicStyles = createResponsiveStyles(deviceType, spacing, scale, multiline);
 
     return (
       <View style={[dynamicStyles.container, style]}>
@@ -82,36 +83,46 @@ const ResponsiveTextInput = forwardRef<TextInput, ResponsiveTextInputProps>(
 
 ResponsiveTextInput.displayName = 'ResponsiveTextInput';
 
-const createResponsiveStyles = (deviceType: string, spacing: number) => {
+const createResponsiveStyles = (
+  deviceType: string,
+  spacing: number,
+  scale: number,
+  multiline: boolean
+) => {
   const isMobile = deviceType === 'mobile';
   const isTablet = deviceType === 'tablet';
-  const minTouchTarget = DeviceUtils.getMinTouchTargetSize();
+  const isTV = deviceType === 'tv';
+  const minTouchTarget = isTV ? Math.round(60 * scale) : isTablet ? 48 : 44;
+  const labelFontSize = Math.round((isMobile ? 15 : isTablet ? 16 : 18) * scale);
+  const inputFontSize = Math.round((isMobile ? 16 : isTablet ? 17 : 18) * scale);
+  const errorFontSize = Math.round((isMobile ? 13 : isTablet ? 14 : 15) * scale);
 
   return StyleSheet.create({
     container: {
       marginBottom: spacing,
     },
     label: {
-      fontSize: isMobile ? 16 : 14,
+      fontSize: labelFontSize,
+      lineHeight: Math.round(labelFontSize * 1.3),
       fontWeight: '600',
       marginBottom: spacing * 0.5,
       color: 'white',
     },
     inputContainer: {
       backgroundColor: '#2c2c2e',
-      borderRadius: isMobile ? 8 : isTablet ? 10 : 12,
+      borderRadius: Math.round((isMobile ? 8 : isTablet ? 10 : 12) * scale),
       borderWidth: 2,
       borderColor: 'transparent',
-      minHeight: isMobile ? minTouchTarget : isTablet ? 48 : 44,
+      minHeight: minTouchTarget,
       justifyContent: 'center',
     },
     input: {
       flex: 1,
       paddingHorizontal: spacing,
       paddingVertical: spacing * 0.75,
-      fontSize: isMobile ? 16 : isTablet ? 16 : 14,
+      fontSize: inputFontSize,
       color: 'white',
-      textAlignVertical: 'top', // For multiline inputs
+      textAlignVertical: multiline ? 'top' : 'center',
     },
     errorContainer: {
       borderColor: '#ff4444',
@@ -121,7 +132,8 @@ const createResponsiveStyles = (deviceType: string, spacing: number) => {
       opacity: 0.6,
     },
     errorText: {
-      fontSize: isMobile ? 14 : 12,
+      fontSize: errorFontSize,
+      lineHeight: Math.round(errorFontSize * 1.3),
       color: '#ff4444',
       marginTop: spacing * 0.25,
     },

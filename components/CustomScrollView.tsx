@@ -131,8 +131,10 @@ const CustomScrollView: React.FC<CustomScrollViewProps> = ({
   const rows = groupItemsByRow(data, effectiveColumns);
 
   // 动态样式
+  const minTouchTarget = responsiveConfig.deviceType === 'tablet' ? 48 : 44;
   const dynamicStyles = StyleSheet.create({
     listContent: {
+      paddingTop: responsiveConfig.deviceType === 'tv' ? responsiveConfig.spacing / 2 : 0,
       paddingBottom: responsiveConfig.spacing * 2,
       paddingHorizontal: responsiveConfig.spacing / 2,
     },
@@ -141,8 +143,7 @@ const CustomScrollView: React.FC<CustomScrollViewProps> = ({
       marginBottom: responsiveConfig.spacing,
     },
     fullRowContainer: {
-      justifyContent: "space-around",
-      marginRight: responsiveConfig.spacing / 2,
+      justifyContent: "flex-start",
     },
     partialRowContainer: {
       justifyContent: "flex-start",
@@ -158,9 +159,13 @@ const CustomScrollView: React.FC<CustomScrollViewProps> = ({
       position: 'absolute',
       right: responsiveConfig.spacing,
       bottom: responsiveConfig.spacing * 2,
+      minWidth: minTouchTarget,
+      minHeight: minTouchTarget,
+      justifyContent: 'center',
+      alignItems: 'center',
       backgroundColor: 'rgba(0, 0, 0, 0.6)',
       padding: responsiveConfig.spacing,
-      borderRadius: responsiveConfig.spacing,
+      borderRadius: minTouchTarget / 2,
       opacity: showScrollToTop ? 1 : 0,
     },
   });
@@ -184,12 +189,12 @@ const CustomScrollView: React.FC<CustomScrollViewProps> = ({
                 <View key={rowIndex} style={[dynamicStyles.rowContainer, rowStyle]}>
                   {row.map((item, itemIndex) => {
                     const actualIndex = rowIndex * effectiveColumns + itemIndex;
-                    const isLastItemInPartialRow = !isFullRow && itemIndex === row.length - 1;
-                    const itemStyle = isLastItemInPartialRow ? dynamicStyles.itemContainer : dynamicStyles.itemWithMargin;
+                    const isLastItemInRow = itemIndex === row.length - 1;
+                    const itemStyle = isLastItemInRow ? dynamicStyles.itemContainer : dynamicStyles.itemWithMargin;
 
                     const cardProps = {
                       key: actualIndex,
-                      style: isFullRow ? dynamicStyles.itemContainer : itemStyle,
+                      style: itemStyle,
                     };
 
                     return (
@@ -209,7 +214,7 @@ const CustomScrollView: React.FC<CustomScrollViewProps> = ({
           </View>
         )}
       </ScrollView>
-      {deviceType!=='tv' && (
+      {deviceType !== 'tv' && showScrollToTop && (
         <TouchableOpacity
           style={dynamicStyles.scrollToTopButton}
           onPress={scrollToTop}

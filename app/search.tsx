@@ -14,10 +14,10 @@ import { useRouter } from "expo-router";
 import { Colors } from "@/constants/Colors";
 import CustomScrollView from "@/components/CustomScrollView";
 import { useResponsiveLayout } from "@/hooks/useResponsiveLayout";
+import { useScale } from "@/hooks/useScale";
 import { getCommonResponsiveStyles } from "@/utils/ResponsiveStyles";
 import ResponsiveNavigation from "@/components/navigation/ResponsiveNavigation";
 import ResponsiveHeader from "@/components/navigation/ResponsiveHeader";
-import { DeviceUtils } from "@/utils/DeviceUtils";
 import Logger from '@/utils/Logger';
 
 const logger = Logger.withTag('SearchScreen');
@@ -37,6 +37,7 @@ export default function SearchScreen() {
   const responsiveConfig = useResponsiveLayout();
   const commonStyles = getCommonResponsiveStyles(responsiveConfig);
   const { deviceType, spacing } = responsiveConfig;
+  const scale = useScale();
 
   useEffect(() => {
     if (lastMessage && targetPage === 'search') {
@@ -107,7 +108,7 @@ export default function SearchScreen() {
   );
 
   // 动态样式
-  const dynamicStyles = createResponsiveStyles(deviceType, spacing);
+  const dynamicStyles = createResponsiveStyles(deviceType, spacing, scale);
 
   const renderSearchContent = () => (
     <>
@@ -135,12 +136,12 @@ export default function SearchScreen() {
             returnKeyType="search"
           />
         </TouchableOpacity>
-        <StyledButton style={dynamicStyles.searchButton} onPress={onSearchPress}>
-          <Search size={deviceType === 'mobile' ? 20 : 24} color="white" />
+        <StyledButton iconOnly style={dynamicStyles.searchButton} onPress={onSearchPress}>
+          <Search size={Math.round((deviceType === 'mobile' ? 20 : 24) * scale)} color="white" />
         </StyledButton>
         {deviceType !== 'mobile' && (
-          <StyledButton style={dynamicStyles.qrButton} onPress={handleQrPress}>
-            <QrCode size={deviceType === 'tv' ? 24 : 20} color="white" />
+          <StyledButton iconOnly style={dynamicStyles.qrButton} onPress={handleQrPress}>
+            <QrCode size={Math.round((deviceType === 'tv' ? 24 : 20) * scale)} color="white" />
           </StyledButton>
         )}
       </View>
@@ -183,14 +184,19 @@ export default function SearchScreen() {
   );
 }
 
-const createResponsiveStyles = (deviceType: string, spacing: number) => {
+const createResponsiveStyles = (deviceType: string, spacing: number, scale: number) => {
   const isMobile = deviceType === 'mobile';
-  const minTouchTarget = DeviceUtils.getMinTouchTargetSize();
+  const isTablet = deviceType === 'tablet';
+  const isTV = deviceType === 'tv';
+  const minControlHeight = isTV ? Math.round(60 * scale) : isTablet ? 48 : 44;
+  const inputFontSize = Math.round((isMobile ? 16 : 18) * scale);
+  const errorFontSize = Math.round((isMobile ? 14 : 16) * scale);
+  const radius = Math.round(8 * scale);
 
   return StyleSheet.create({
     container: {
       flex: 1,
-      paddingTop: deviceType === 'tv' ? 50 : 0,
+      paddingTop: isTV ? spacing * 2 : 0,
     },
     searchContainer: {
       flexDirection: "row",
@@ -201,9 +207,9 @@ const createResponsiveStyles = (deviceType: string, spacing: number) => {
     },
     inputContainer: {
       flex: 1,
-      height: isMobile ? minTouchTarget : 50,
+      minHeight: minControlHeight,
       backgroundColor: "#2c2c2e",
-      borderRadius: isMobile ? 8 : 8,
+      borderRadius: radius,
       marginRight: spacing / 2,
       borderWidth: 2,
       borderColor: "transparent",
@@ -213,26 +219,19 @@ const createResponsiveStyles = (deviceType: string, spacing: number) => {
       flex: 1,
       paddingHorizontal: spacing,
       color: "white",
-      fontSize: isMobile ? 16 : 18,
+      fontSize: inputFontSize,
     },
     searchButton: {
-      width: isMobile ? minTouchTarget : 50,
-      height: isMobile ? minTouchTarget : 50,
-      justifyContent: "center",
-      alignItems: "center",
-      borderRadius: isMobile ? 8 : 8,
+      borderRadius: radius,
       marginRight: deviceType !== 'mobile' ? spacing / 2 : 0,
     },
     qrButton: {
-      width: isMobile ? minTouchTarget : 50,
-      height: isMobile ? minTouchTarget : 50,
-      justifyContent: "center",
-      alignItems: "center",
-      borderRadius: isMobile ? 8 : 8,
+      borderRadius: radius,
     },
     errorText: {
       color: "red",
-      fontSize: isMobile ? 14 : 16,
+      fontSize: errorFontSize,
+      lineHeight: Math.round(errorFontSize * 1.35),
       textAlign: "center",
     },
   });

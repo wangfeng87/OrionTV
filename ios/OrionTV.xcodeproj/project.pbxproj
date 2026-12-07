@@ -13,12 +13,12 @@
 		3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */; };
 		5100EF6B5259D55E3BE6AFE1 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 7A18D10D24D8ECF393BCB5F4 /* PrivacyInfo.xcprivacy */; };
 		96905EF65AED1B983A6B3ABC /* libPods-OrionTV.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 58EEBF8E8E6FB1BC6CAF49B5 /* libPods-OrionTV.a */; };
-		B18059E884C0ABDD17F3DC3D /* ExpoModulesProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAC715A2D49A985799AEE119 /* ExpoModulesProvider.swift */; };
-		BB2F792D24A3F905000567C9 /* Expo.plist in Resources */ = {isa = PBXBuildFile; fileRef = BB2F792C24A3F905000567C9 /* Expo.plist */; };
-		C391E29C4D0B489D96E6C3BF /* noop-file.swift in Sources */ = {isa = PBXBuildFile; fileRef = 351B69A66DFE4F1F85E69D66 /* noop-file.swift */; };
 		A1B2C3D4E5F6000100000001 /* OrionTVNativePlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000100000002 /* OrionTVNativePlayerView.swift */; };
 		A1B2C3D4E5F6000100000003 /* OrionTVNativePlayerManager.m in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000100000004 /* OrionTVNativePlayerManager.m */; };
 		A1B2C3D4E5F6000200000001 /* OrionTVUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000200000002 /* OrionTVUITests.swift */; };
+		B18059E884C0ABDD17F3DC3D /* ExpoModulesProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAC715A2D49A985799AEE119 /* ExpoModulesProvider.swift */; };
+		BB2F792D24A3F905000567C9 /* Expo.plist in Resources */ = {isa = PBXBuildFile; fileRef = BB2F792C24A3F905000567C9 /* Expo.plist */; };
+		C391E29C4D0B489D96E6C3BF /* noop-file.swift in Sources */ = {isa = PBXBuildFile; fileRef = 351B69A66DFE4F1F85E69D66 /* noop-file.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -39,15 +39,15 @@
 		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = OrionTV/Info.plist; sourceTree = "<group>"; };
 		13B07FB71A68108700A75B9A /* main.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = main.m; path = OrionTV/main.m; sourceTree = "<group>"; };
 		351B69A66DFE4F1F85E69D66 /* noop-file.swift */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.swift; name = "noop-file.swift"; path = "OrionTV/noop-file.swift"; sourceTree = "<group>"; };
-		A1B2C3D4E5F6000100000002 /* OrionTVNativePlayerView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = OrionTVNativePlayerView.swift; path = OrionTV/OrionTVNativePlayerView.swift; sourceTree = "<group>"; };
-		A1B2C3D4E5F6000100000004 /* OrionTVNativePlayerManager.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = OrionTVNativePlayerManager.m; path = OrionTV/OrionTVNativePlayerManager.m; sourceTree = "<group>"; };
-		A1B2C3D4E5F6000200000002 /* OrionTVUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrionTVUITests.swift; sourceTree = "<group>"; };
-		A1B2C3D4E5F6000200000004 /* OrionTVUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = OrionTVUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		58EEBF8E8E6FB1BC6CAF49B5 /* libPods-OrionTV.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-OrionTV.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		6C2E3173556A471DD304B334 /* Pods-OrionTV.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-OrionTV.debug.xcconfig"; path = "Target Support Files/Pods-OrionTV/Pods-OrionTV.debug.xcconfig"; sourceTree = "<group>"; };
 		7A18D10D24D8ECF393BCB5F4 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; name = PrivacyInfo.xcprivacy; path = OrionTV/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		7A4D352CD337FB3A3BF06240 /* Pods-OrionTV.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-OrionTV.release.xcconfig"; path = "Target Support Files/Pods-OrionTV/Pods-OrionTV.release.xcconfig"; sourceTree = "<group>"; };
 		91FCFAC9A6F74EE199F829FC /* OrionTV-Bridging-Header.h */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.c.h; name = "OrionTV-Bridging-Header.h"; path = "OrionTV/OrionTV-Bridging-Header.h"; sourceTree = "<group>"; };
+		A1B2C3D4E5F6000100000002 /* OrionTVNativePlayerView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = OrionTVNativePlayerView.swift; path = OrionTV/OrionTVNativePlayerView.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F6000100000004 /* OrionTVNativePlayerManager.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = OrionTVNativePlayerManager.m; path = OrionTV/OrionTVNativePlayerManager.m; sourceTree = "<group>"; };
+		A1B2C3D4E5F6000200000002 /* OrionTVUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrionTVUITests.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F6000200000004 /* OrionTVUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = OrionTVUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = SplashScreen.storyboard; path = OrionTV/SplashScreen.storyboard; sourceTree = "<group>"; };
 		BB2F792C24A3F905000567C9 /* Expo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = Expo.plist; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
@@ -126,20 +126,20 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
-		A1B2C3D4E5F6000200000005 /* OrionTVUITests */ = {
-			isa = PBXGroup;
-			children = (
-				A1B2C3D4E5F6000200000002 /* OrionTVUITests.swift */,
-			);
-			path = OrionTVUITests;
-			sourceTree = "<group>";
-		};
 		92DBD88DE9BF7D494EA9DA96 /* OrionTV */ = {
 			isa = PBXGroup;
 			children = (
 				FAC715A2D49A985799AEE119 /* ExpoModulesProvider.swift */,
 			);
 			name = OrionTV;
+			sourceTree = "<group>";
+		};
+		A1B2C3D4E5F6000200000005 /* OrionTVUITests */ = {
+			isa = PBXGroup;
+			children = (
+				A1B2C3D4E5F6000200000002 /* OrionTVUITests.swift */,
+			);
+			path = OrionTVUITests;
 			sourceTree = "<group>";
 		};
 		BB2F792B24A3F905000567C9 /* Supporting */ = {
@@ -596,11 +596,8 @@
 				DEVELOPMENT_TEAM = 4Q666WUL4W;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@loader_path/Frameworks",
-				);
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
+				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_DEBUG";
 				PRODUCT_BUNDLE_IDENTIFIER = com.oriontv.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = appletvos;
@@ -621,11 +618,8 @@
 				DEVELOPMENT_TEAM = 4Q666WUL4W;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@loader_path/Frameworks",
-				);
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
+				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_RELEASE";
 				PRODUCT_BUNDLE_IDENTIFIER = com.oriontv.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = appletvos;

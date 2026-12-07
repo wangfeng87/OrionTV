@@ -3,7 +3,8 @@ import { View, StyleSheet, Platform, ActivityIndicator } from "react-native";
 import { ThemedText } from "../ThemedText";
 import { StyledButton } from "../StyledButton";
 import { useUpdateStore } from "@/stores/updateStore";
-// import { UPDATE_CONFIG } from "@/constants/UpdateConfig";
+import { useResponsiveLayout } from "@/hooks/useResponsiveLayout";
+import { useScale } from "@/hooks/useScale";
 
 export function UpdateSection() {
   const { 
@@ -18,6 +19,9 @@ export function UpdateSection() {
   } = useUpdateStore();
 
   const [checking, setChecking] = React.useState(false);
+  const { deviceType, spacing } = useResponsiveLayout();
+  const scale = useScale();
+  const styles = createStyles(deviceType, spacing, scale);
 
   const handleCheckUpdate = async () => {
     setChecking(true);
@@ -84,72 +88,79 @@ export function UpdateSection() {
   );
 }
 
-const styles = StyleSheet.create({
-  sectionContainer: {
-    marginBottom: 24,
-    padding: 16,
-    backgroundColor: Platform.select({
-      ios: "rgba(255, 255, 255, 0.05)",
-      android: "rgba(255, 255, 255, 0.05)",
-      default: "transparent",
-    }),
-    borderRadius: 8,
-  },
-  sectionTitle: {
-    fontSize: Platform.isTV ? 24 : 20,
-    fontWeight: "bold",
-    marginBottom: 16,
-    paddingTop: 8,
-  },
-  row: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 12,
-  },
-  label: {
-    fontSize: Platform.isTV ? 18 : 16,
-    color: "#999",
-  },
-  value: {
-    fontSize: Platform.isTV ? 18 : 16,
-  },
-  newVersion: {
-    color: "#00bb5e",
-    fontWeight: "bold",
-  },
-  latestVersion: {
-    color: "#00bb5e",
-    fontWeight: "500",
-  },
-  errorText: {
-    color: "#ff6b6b",
-    fontWeight: "500",
-  },
-  buttonContainer: {
-    flexDirection: "row",
-    gap: 12,
-    marginTop: 16,
-    justifyContent: "center", // 居中对齐
-    alignItems: "center",
-  },
-  button: {
-    width: "90%",
-    ...(Platform.isTV && {
-      // TV平台焦点样式
-      borderWidth: 2,
-      borderColor: "transparent",
-    }),
-  },
-  buttonText: {
-    color: "#ffffff",
-    fontSize: Platform.isTV ? 16 : 14,
-    fontWeight: "500",
-  },
-  hint: {
-    fontSize: Platform.isTV ? 14 : 12,
-    color: "#666",
-    marginTop: 12,
-    textAlign: "center",
-  },
-});
+const createStyles = (deviceType: string, spacing: number, scale: number) => {
+  const isTV = deviceType === "tv";
+  const titleFontSize = Math.round((isTV ? 24 : 20) * scale);
+  const rowFontSize = Math.round((isTV ? 18 : 16) * scale);
+  const btnFontSize = Math.round((isTV ? 16 : 14) * scale);
+
+  return StyleSheet.create({
+    sectionContainer: {
+      marginBottom: spacing * 1.5,
+      padding: spacing,
+      backgroundColor: Platform.select({
+        ios: "rgba(255, 255, 255, 0.05)",
+        android: "rgba(255, 255, 255, 0.05)",
+        default: "transparent",
+      }),
+      borderRadius: Math.round(8 * scale),
+    },
+    sectionTitle: {
+      fontSize: titleFontSize,
+      lineHeight: Math.round(titleFontSize * 1.3),
+      fontWeight: "bold",
+      marginBottom: spacing,
+      paddingTop: spacing * 0.5,
+    },
+    row: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginBottom: spacing * 0.75,
+    },
+    label: {
+      fontSize: rowFontSize,
+      lineHeight: Math.round(rowFontSize * 1.3),
+      color: "#999",
+    },
+    value: {
+      fontSize: rowFontSize,
+      lineHeight: Math.round(rowFontSize * 1.3),
+      flexShrink: 1,
+      textAlign: "right",
+      marginLeft: spacing,
+    },
+    newVersion: {
+      color: "#00bb5e",
+      fontWeight: "bold",
+    },
+    latestVersion: {
+      color: "#00bb5e",
+      fontWeight: "500",
+    },
+    errorText: {
+      color: "#ff6b6b",
+      fontWeight: "500",
+    },
+    buttonContainer: {
+      flexDirection: "row",
+      gap: spacing * 0.75,
+      marginTop: spacing,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    button: {
+      width: "90%",
+      ...(isTV && {
+        borderWidth: 2,
+        borderColor: "transparent",
+      }),
+    },
+    buttonText: {
+      color: "#ffffff",
+      fontSize: btnFontSize,
+      lineHeight: Math.round(btnFontSize * 1.3),
+      fontWeight: "500",
+    },
+  });
+};

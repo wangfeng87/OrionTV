@@ -16,10 +16,10 @@ import { UpdateSection } from "@/components/settings/UpdateSection";
 // import { VideoSourceSection } from "@/components/settings/VideoSourceSection";
 import Toast from "react-native-toast-message";
 import { useResponsiveLayout } from "@/hooks/useResponsiveLayout";
+import { useScale } from "@/hooks/useScale";
 import { getCommonResponsiveStyles } from "@/utils/ResponsiveStyles";
 import ResponsiveNavigation from "@/components/navigation/ResponsiveNavigation";
 import ResponsiveHeader from "@/components/navigation/ResponsiveHeader";
-import { DeviceUtils } from "@/utils/DeviceUtils";
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 
 type SectionItem = {
@@ -73,9 +73,11 @@ export default function SettingsScreen() {
     if (currentSection === "api" && apiSectionRef.current) {
       // API Config Section
       setApiBaseUrl(message);
+      markAsChanged();
     } else if (currentSection === "livestream" && liveStreamSectionRef.current) {
       // Live Stream Section
       setM3uUrl(message);
+      markAsChanged();
     }
   };
 
@@ -229,17 +231,19 @@ export default function SettingsScreen() {
   useTVEventHandler(deviceType === "tv" ? handleTVEvent : () => { });
 
   // 动态样式
-  const dynamicStyles = createResponsiveStyles(deviceType, spacing, insets);
+  const scale = useScale();
+  const dynamicStyles = createResponsiveStyles(deviceType, spacing, insets, scale, responsiveConfig.screenWidth);
 
   const renderSettingsContent = () => (
     // <KeyboardAvoidingView style={{ flex: 1, backgroundColor }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
     <KeyboardAwareScrollView
       enableOnAndroid={true}
-      extraScrollHeight={20}
+      extraScrollHeight={spacing}
       keyboardOpeningTime={0}
       keyboardShouldPersistTaps="always"
       scrollEnabled={true}
       style={{ flex: 1, backgroundColor }}
+      contentContainerStyle={{ flexGrow: 1 }}
     >
 
       <ThemedView style={[commonStyles.container, dynamicStyles.container]}>
@@ -299,15 +303,22 @@ export default function SettingsScreen() {
   );
 }
 
-const createResponsiveStyles = (deviceType: string, spacing: number, insets: any) => {
+const createResponsiveStyles = (
+  deviceType: string,
+  spacing: number,
+  insets: any,
+  scale: number,
+  screenWidth: number
+) => {
   const isMobile = deviceType === "mobile";
   const isTablet = deviceType === "tablet";
   const isTV = deviceType === "tv";
-  const minTouchTarget = DeviceUtils.getMinTouchTargetSize();
+  const minTouchTarget = isTV ? Math.round(60 * scale) : isTablet ? 48 : 44;
+  const titleFontSize = Math.round((isMobile ? 24 : isTablet ? 28 : 32) * scale);
 
   return StyleSheet.create({
     container: {
-      flex: 1,
+      flexGrow: 1,
       padding: spacing,
       paddingTop: isTV ? spacing * 2 : isMobile ? insets.top + spacing : insets.top + spacing * 1.5,
     },
@@ -318,13 +329,14 @@ const createResponsiveStyles = (deviceType: string, spacing: number, insets: any
       marginBottom: spacing,
     },
     title: {
-      fontSize: isMobile ? 24 : isTablet ? 28 : 32,
+      fontSize: titleFontSize,
+      lineHeight: Math.round(titleFontSize * 1.3),
       fontWeight: "bold",
       paddingTop: spacing,
       color: "white",
     },
     scrollView: {
-      flex: 1,
+      flexGrow: 1,
     },
     listContent: {
       paddingBottom: spacing,
@@ -334,9 +346,10 @@ const createResponsiveStyles = (deviceType: string, spacing: number, insets: any
       alignItems: isMobile ? "center" : "flex-end",
     },
     saveButton: {
-      minHeight: isMobile ? minTouchTarget : isTablet ? 50 : 50,
-      width: isMobile ? "100%" : isTablet ? 140 : 120,
-      maxWidth: isMobile ? 280 : undefined,
+      minHeight: minTouchTarget,
+      ...(isMobile
+        ? { width: "100%", maxWidth: Math.min(Math.round(screenWidth * 0.85), 320) }
+        : { minWidth: Math.round((isTablet ? 140 : 120) * scale) }),
     },
     disabledButton: {
       opacity: 0.5,

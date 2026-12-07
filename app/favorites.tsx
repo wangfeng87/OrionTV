@@ -8,6 +8,7 @@ import VideoCard from "@/components/VideoCard";
 import { api } from "@/services/api";
 import CustomScrollView from "@/components/CustomScrollView";
 import { useResponsiveLayout } from "@/hooks/useResponsiveLayout";
+import { useScale } from "@/hooks/useScale";
 import { getCommonResponsiveStyles } from "@/utils/ResponsiveStyles";
 import ResponsiveNavigation from "@/components/navigation/ResponsiveNavigation";
 import ResponsiveHeader from "@/components/navigation/ResponsiveHeader";
@@ -19,6 +20,7 @@ export default function FavoritesScreen() {
   const responsiveConfig = useResponsiveLayout();
   const commonStyles = getCommonResponsiveStyles(responsiveConfig);
   const { deviceType, spacing } = responsiveConfig;
+  const scale = useScale();
 
   useEffect(() => {
     fetchFavorites();
@@ -42,7 +44,7 @@ export default function FavoritesScreen() {
   };
 
   // 动态样式
-  const dynamicStyles = createResponsiveStyles(deviceType, spacing);
+  const dynamicStyles = createResponsiveStyles(deviceType, spacing, scale);
 
   const renderFavoritesContent = () => (
     <>
@@ -80,10 +82,11 @@ export default function FavoritesScreen() {
   );
 }
 
-const createResponsiveStyles = (deviceType: string, spacing: number) => {
+const createResponsiveStyles = (deviceType: string, spacing: number, scale: number) => {
   const isMobile = deviceType === 'mobile';
   const isTablet = deviceType === 'tablet';
   const isTV = deviceType === 'tv';
+  const headerFontSize = Math.round((isMobile ? 24 : isTablet ? 28 : 32) * scale);
 
   return StyleSheet.create({
     container: {
@@ -98,7 +101,8 @@ const createResponsiveStyles = (deviceType: string, spacing: number) => {
       marginBottom: spacing / 2,
     },
     headerTitle: {
-      fontSize: isMobile ? 24 : isTablet ? 28 : 32,
+      fontSize: headerFontSize,
+      lineHeight: Math.round(headerFontSize * 1.3),
       fontWeight: "bold",
       paddingTop: spacing,
       color: 'white',

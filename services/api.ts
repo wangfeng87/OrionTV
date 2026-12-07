@@ -75,6 +75,26 @@ export interface ServerConfig {
   StorageType: "localstorage" | "redis" | string;
 }
 
+export interface LiveSource {
+  key: string;
+  name: string;
+  url: string;
+  ua?: string;
+  epg?: string;
+  from?: string;
+  channelNumber?: number;
+  disabled?: boolean;
+}
+
+export interface LiveChannel {
+  id: string;
+  tvgId?: string;
+  name: string;
+  logo?: string;
+  group?: string;
+  url: string;
+}
+
 export class API {
   public baseURL: string = "";
 
@@ -256,6 +276,20 @@ export class API {
     const url = `/api/detail?source=${source}&id=${id}`;
     const response = await this._fetch(url);
     return response.json();
+  }
+
+  async getLiveSources(): Promise<LiveSource[]> {
+    const response = await this._fetch("/api/live/sources");
+    const json = await response.json();
+    const list: LiveSource[] = Array.isArray(json?.data) ? json.data : [];
+    return list.filter((item) => !item.disabled);
+  }
+
+  async getLiveChannels(sourceKey: string): Promise<LiveChannel[]> {
+    const url = `/api/live/channels?source=${encodeURIComponent(sourceKey)}`;
+    const response = await this._fetch(url);
+    const json = await response.json();
+    return Array.isArray(json?.data) ? json.data : [];
   }
 }
 

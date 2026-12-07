@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
 import { ThemedText } from '@/components/ThemedText';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
-import { DeviceUtils } from '@/utils/DeviceUtils';
+import { useScale } from '@/hooks/useScale';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 interface ResponsiveHeaderProps {
@@ -22,6 +22,7 @@ const ResponsiveHeader: React.FC<ResponsiveHeaderProps> = ({
 }) => {
   const router = useRouter();
   const { deviceType, spacing } = useResponsiveLayout();
+  const scale = useScale();
   const insets = useSafeAreaInsets();
   
   // TV端不显示Header，使用现有的页面内导航
@@ -37,7 +38,8 @@ const ResponsiveHeader: React.FC<ResponsiveHeaderProps> = ({
     }
   };
 
-  const dynamicStyles = createStyles(spacing, deviceType, insets);
+  const iconSize = Math.round((deviceType === 'tablet' ? 22 : 20) * scale);
+  const dynamicStyles = createStyles(spacing, deviceType, scale, insets);
 
   return (
     <>
@@ -52,7 +54,7 @@ const ResponsiveHeader: React.FC<ResponsiveHeaderProps> = ({
                 style={dynamicStyles.backButton}
                 activeOpacity={0.7}
               >
-                <ArrowLeft size={20} color="#fff" strokeWidth={2} />
+                <ArrowLeft size={iconSize} color="#fff" strokeWidth={2} />
               </TouchableOpacity>
             )}
           </View>
@@ -76,9 +78,10 @@ const ResponsiveHeader: React.FC<ResponsiveHeaderProps> = ({
   );
 };
 
-const createStyles = (spacing: number, deviceType: string, insets: any) => {
-  const minTouchTarget = DeviceUtils.getMinTouchTargetSize();
-  
+const createStyles = (spacing: number, deviceType: string, scale: number, insets: any) => {
+  const minTouchTarget = deviceType === 'tv' ? Math.round(60 * scale) : deviceType === 'tablet' ? 48 : 44;
+  const titleFontSize = Math.round((deviceType === 'mobile' ? 18 : 20) * scale);
+
   return StyleSheet.create({
     container: {
       backgroundColor: '#1c1c1e',
@@ -102,7 +105,7 @@ const createStyles = (spacing: number, deviceType: string, insets: any) => {
       minHeight: minTouchTarget + spacing,
     },
     leftSection: {
-      width: minTouchTarget + spacing,
+      minWidth: minTouchTarget + spacing,
       justifyContent: 'flex-start',
       alignItems: 'flex-start',
     },
@@ -110,11 +113,12 @@ const createStyles = (spacing: number, deviceType: string, insets: any) => {
       flex: 1,
       justifyContent: 'center',
       alignItems: 'center',
+      paddingHorizontal: spacing / 2,
     },
     rightSection: {
-      width: minTouchTarget + spacing,
+      minWidth: minTouchTarget + spacing,
       justifyContent: 'flex-end',
-      alignItems: 'flex-end',
+      alignItems: 'center',
       flexDirection: 'row',
     },
     backButton: {
@@ -125,7 +129,8 @@ const createStyles = (spacing: number, deviceType: string, insets: any) => {
       borderRadius: minTouchTarget / 2,
     },
     title: {
-      fontSize: DeviceUtils.getOptimalFontSize(deviceType === 'mobile' ? 18 : 20),
+      fontSize: titleFontSize,
+      lineHeight: Math.round(titleFontSize * 1.3),
       fontWeight: '600',
       color: '#fff',
     },

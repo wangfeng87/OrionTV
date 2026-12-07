@@ -164,8 +164,8 @@ const VideoCard = forwardRef<View, VideoCardProps>(
           style={({ pressed }) => [
             styles.pressable,
             {
-              width: cardWidth + 16,
-              height: cardHeight + Math.round(64 * uiScale),
+              width: cardWidth,
+              minHeight: cardHeight + Math.round(64 * uiScale),
               zIndex: pressed ? 999 : 1, // 确保按下时有最高优先级
             },
           ]}
@@ -195,17 +195,17 @@ const VideoCard = forwardRef<View, VideoCardProps>(
             {rate && (
               <View style={styles.ratingContainer}>
                 <Star size={starSize} color="#FFD700" fill="#FFD700" />
-                <ThemedText style={[styles.ratingText, { fontSize: badgeFontSize }]}>{rate}</ThemedText>
+                <ThemedText style={[styles.ratingText, { fontSize: badgeFontSize, lineHeight: Math.round(badgeFontSize * 1.3) }]}>{rate}</ThemedText>
               </View>
             )}
             {year && (
-              <View style={styles.yearBadge}>
-                <Text style={[styles.badgeText, { fontSize: badgeFontSize }]}>{year}</Text>
+              <View style={[styles.yearBadge, isContinueWatching && { bottom: 12 }]}>
+                <Text style={[styles.badgeText, { fontSize: badgeFontSize, lineHeight: Math.round(badgeFontSize * 1.3) }]}>{year}</Text>
               </View>
             )}
             {sourceName && (
               <View style={styles.sourceNameBadge}>
-                <Text style={[styles.badgeText, { fontSize: badgeFontSize }]}>{sourceName}</Text>
+                <Text style={[styles.badgeText, { fontSize: badgeFontSize, lineHeight: Math.round(badgeFontSize * 1.3) }]} numberOfLines={1} ellipsizeMode="tail">{sourceName}</Text>
               </View>
             )}
           </View>
@@ -218,7 +218,7 @@ const VideoCard = forwardRef<View, VideoCardProps>(
             </ThemedText>
             {isContinueWatching && (
               <View style={styles.infoRow}>
-                <ThemedText style={[styles.continueLabel, { fontSize: badgeFontSize }]}>
+                <ThemedText style={[styles.continueLabel, { fontSize: badgeFontSize, lineHeight: Math.round(badgeFontSize * 1.35) }]} numberOfLines={1}>
                   第{episodeIndex}集 已观看 {Math.round((progress || 0) * 100)}%
                 </ThemedText>
               </View>
@@ -238,12 +238,10 @@ const CARD_WIDTH = 160;
 const CARD_HEIGHT = 240;
 
 const styles = StyleSheet.create({
-  wrapper: {
-    marginHorizontal: 4,
-  },
+  wrapper: {},
   pressable: {
-    width: CARD_WIDTH + 20,
-    height: CARD_HEIGHT + 60,
+    width: CARD_WIDTH,
+    minHeight: CARD_HEIGHT + 60,
     justifyContent: 'center',
     alignItems: "center",
     overflow: "visible",
@@ -321,7 +319,7 @@ const styles = StyleSheet.create({
   },
   yearBadge: {
     position: "absolute",
-    top: 8,
+    bottom: 8,
     right: 8,
     backgroundColor: "rgba(0, 0, 0, 0.7)",
     borderRadius: 6,
@@ -332,6 +330,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 8,
     left: 8,
+    maxWidth: "48%",
     backgroundColor: "rgba(0, 0, 0, 0.7)",
     borderRadius: 6,
     paddingHorizontal: 6,

@@ -1,6 +1,8 @@
 import React from "react";
 import { View, StyleSheet, Text } from "react-native";
 import usePlayerStore from "@/stores/playerStore";
+import { useResponsiveLayout } from "@/hooks/useResponsiveLayout";
+import { useScale } from "@/hooks/useScale";
 
 const formatTime = (milliseconds: number) => {
   if (isNaN(milliseconds) || milliseconds < 0) {
@@ -21,10 +23,14 @@ const formatTime = (milliseconds: number) => {
 
 export const SeekingBar = () => {
   const { isSeeking, seekPosition, status } = usePlayerStore();
+  const { spacing } = useResponsiveLayout();
+  const scale = useScale();
 
   if (!isSeeking || !status?.isLoaded) {
     return null;
   }
+
+  const styles = createStyles(spacing, scale);
 
   const durationMillis = status.durationMillis || 0;
   const currentPositionMillis = seekPosition * durationMillis;
@@ -49,38 +55,45 @@ export const SeekingBar = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  seekingContainer: {
-    position: "absolute",
-    bottom: 80,
-    left: "5%",
-    right: "5%",
-    alignItems: "center",
-  },
-  timeText: {
-    color: "white",
-    fontSize: 18,
-    fontWeight: "bold",
-    backgroundColor: "rgba(0,0,0,0.6)",
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 8,
-    marginBottom: 10,
-  },
-  seekingBarContainer: {
-    width: "100%",
-    height: 5,
-    backgroundColor: "rgba(255, 255, 255, 0.3)",
-    borderRadius: 2.5,
-  },
-  seekingBarBackground: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(255, 255, 255, 0.3)",
-    borderRadius: 2.5,
-  },
-  seekingBarFilled: {
-    height: "100%",
-    backgroundColor: "#fff",
-    borderRadius: 2.5,
-  },
-});
+const createStyles = (spacing: number, scale: number) => {
+  const timeFontSize = Math.round(18 * scale);
+  const barHeight = Math.max(5, Math.round(6 * scale));
+  const barRadius = barHeight / 2;
+
+  return StyleSheet.create({
+    seekingContainer: {
+      position: "absolute",
+      bottom: Math.round(spacing * 4),
+      left: "5%",
+      right: "5%",
+      alignItems: "center",
+    },
+    timeText: {
+      color: "white",
+      fontSize: timeFontSize,
+      lineHeight: Math.round(timeFontSize * 1.3),
+      fontWeight: "bold",
+      backgroundColor: "rgba(0,0,0,0.6)",
+      paddingHorizontal: spacing,
+      paddingVertical: spacing * 0.5,
+      borderRadius: Math.round(8 * scale),
+      marginBottom: spacing * 0.75,
+    },
+    seekingBarContainer: {
+      width: "100%",
+      height: barHeight,
+      backgroundColor: "rgba(255, 255, 255, 0.3)",
+      borderRadius: barRadius,
+    },
+    seekingBarBackground: {
+      ...StyleSheet.absoluteFillObject,
+      backgroundColor: "rgba(255, 255, 255, 0.3)",
+      borderRadius: barRadius,
+    },
+    seekingBarFilled: {
+      height: "100%",
+      backgroundColor: "#fff",
+      borderRadius: barRadius,
+    },
+  });
+};

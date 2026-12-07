@@ -189,7 +189,7 @@ const VideoCardTablet = forwardRef<View, VideoCardTabletProps>(
             {/* 来源 */}
             {sourceName && (
               <View style={styles.sourceNameBadge}>
-                <Text style={styles.badgeText}>{sourceName}</Text>
+                <Text style={styles.badgeText} numberOfLines={1} ellipsizeMode="tail">{sourceName}</Text>
               </View>
             )}
           </View>
@@ -216,7 +216,6 @@ const createTabletStyles = (cardWidth: number, cardHeight: number, spacing: numb
   return StyleSheet.create({
     wrapper: {
       width: cardWidth,
-      marginHorizontal: spacing / 2,
       marginBottom: spacing,
     },
     pressable: {
@@ -290,7 +289,7 @@ const createTabletStyles = (cardWidth: number, cardHeight: number, spacing: numb
     },
     yearBadge: {
       position: "absolute",
-      top: 8,
+      bottom: 8,
       right: 8,
       backgroundColor: "rgba(0, 0, 0, 0.7)",
       borderRadius: 6,
@@ -301,6 +300,7 @@ const createTabletStyles = (cardWidth: number, cardHeight: number, spacing: numb
       position: "absolute",
       top: 8,
       left: 8,
+      maxWidth: "48%",
       backgroundColor: "rgba(0, 0, 0, 0.7)",
       borderRadius: 6,
       paddingHorizontal: 6,
